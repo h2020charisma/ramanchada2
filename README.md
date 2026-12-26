@@ -98,7 +98,7 @@
 | src/ramanchada2/spectrum/baseline/baseline\_rc1.py                         |       45 |       12 |     73% | 19-29, 59 |
 | src/ramanchada2/spectrum/baseline/moving\_minimum.py                       |       17 |        1 |     94% |        29 |
 | src/ramanchada2/spectrum/calc/\_\_init\_\_.py                              |        3 |        0 |    100% |           |
-| src/ramanchada2/spectrum/calc/central\_moments.py                          |       22 |       15 |     32% |     14-28 |
+| src/ramanchada2/spectrum/calc/central\_moments.py                          |       22 |        0 |    100% |           |
 | src/ramanchada2/spectrum/calibration/\_\_init\_\_.py                       |        3 |        0 |    100% |           |
 | src/ramanchada2/spectrum/calibration/by\_deltas.py                         |      188 |      147 |     22% |19-35, 38-47, 86-143, 155-173, 208-232, 256-276, 280-287, 291-295, 323-344, 356-362 |
 | src/ramanchada2/spectrum/calibration/change\_x\_units.py                   |       21 |        3 |     86% |26, 42, 59 |
@@ -169,12 +169,13 @@
 | tests/spectrum/filters/test\_resample\_NUDFT.py                            |       22 |        0 |    100% |           |
 | tests/spectrum/filters/test\_resample\_spline.py                           |       16 |        0 |    100% |           |
 | tests/spectrum/test\_calibration.py                                        |       11 |        0 |    100% |           |
+| tests/spectrum/test\_central\_moments.py                                   |       31 |        0 |    100% |           |
 | tests/spectrum/test\_filters.py                                            |       16 |        0 |    100% |           |
 | tests/spectrum/test\_metadata.py                                           |       38 |        0 |    100% |           |
 | tests/spectrum/test\_normalize.py                                          |       20 |        0 |    100% |           |
 | tests/spectrum/test\_random\_generator\_seeds.py                           |       90 |        0 |    100% |           |
 | tests/test\_matching\_stress.py                                            |       47 |        1 |     98% |        30 |
-| **TOTAL**                                                                  | **7068** | **1944** | **72%** |           |
+| **TOTAL**                                                                  | **7099** | **1929** | **73%** |           |
 
 
 ## Setup coverage badge
