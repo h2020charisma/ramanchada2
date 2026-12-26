@@ -4,11 +4,12 @@ import os.path
 from typing import Optional, Tuple
 
 import numpy as np
-from pydantic import BaseModel, ValidationError
+from pydantic import BaseModel, ValidationError, model_validator
 
 from ramanchada2.misc.plottable import Plottable
 from ramanchada2.spectrum import Spectrum
 from .calibration_component import CalibrationComponent
+from .safe_equation import check_equation, evaluate_equation, parse_params
 from .xcalibration import CustomPChipInterpolator
 
 logger = logging.getLogger(__name__)
@@ -34,6 +35,8 @@ class YCalibrationCertificate(BaseModel, Plottable):
         ...
         >>> cert.plot()
 
+    ``params`` and ``equation`` may come from a file made by someone else, so they are
+    never executed as Python; see ``safe_equation`` for the supported expressions.
     """  # noqa: E501
 
     id: str
@@ -45,39 +48,30 @@ class YCalibrationCertificate(BaseModel, Plottable):
     temperature_c: Optional[Tuple[int, int]] = None
     raman_shift: Optional[Tuple[int, int]] = None
 
+    @model_validator(mode="after")
+    def _check_equation(self):
+        check_equation(self.equation, [*parse_params(self.params), "x"])
+        return self
+
     @property
     def response_function(self):
-        local_vars = {}
-        for param in self.params.split(","):
-            key, value = param.split("=")
-            key = key.strip()
-            value = value.strip()
-            local_vars[key] = eval(value)
+        params = parse_params(self.params)
 
         def evaluate_expression(x_value):
-            local_vars["x"] = x_value
-            return eval(self.equation, {"np": np}, local_vars)
+            return evaluate_equation(self.equation, {**params, "x": x_value})
 
         return evaluate_expression
 
     def Y(self, x_value):
         return self.response_function(x_value)
 
-    def _parsed_params(self):
-        names, values = [], []
-        for param in self.params.split(","):
-            key, value = param.split("=")
-            names.append(key.strip())
-            values.append(float(eval(value.strip())))
-        return names, values
-
     @property
     def param_names(self):
-        return self._parsed_params()[0]
+        return list(parse_params(self.params))
 
     @property
     def param_values(self):
-        return self._parsed_params()[1]
+        return list(parse_params(self.params).values())
 
     @property
     def polynomial_order(self):
@@ -100,7 +94,7 @@ class YCalibrationCertificate(BaseModel, Plottable):
         def f(x, *values):
             local_vars = dict(zip(names, values))
             local_vars["x"] = np.asarray(x, dtype=float)
-            return eval(equation, {"np": np}, local_vars)
+            return evaluate_equation(equation, local_vars)
 
         return f
 

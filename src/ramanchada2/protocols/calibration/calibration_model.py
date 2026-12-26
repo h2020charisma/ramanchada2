@@ -48,9 +48,9 @@ class CalibrationModel(ProcessingModel, Plottable):
             should_fit=False,
         )
         # Store (optional)
-        calmodel.save(modelfile)
+        calmodel.save("calmodel.json")
         # Load (optional)
-        calmodel = CalibrationModel.from_file(modelfile)
+        calmodel = CalibrationModel.from_file("calmodel.json")
         # Apply to new spectrum
         calmodel.apply_calibration_x(
             spe_to_calibrate,
@@ -82,23 +82,54 @@ class CalibrationModel(ProcessingModel, Plottable):
         Saves the calibration model to a file.
 
         ``.json`` extension writes the portable JSON representation (CWA 18133 §8 friendly,
-        language independent); anything else keeps the legacy pickle format.
+        language independent). Any other extension writes the legacy pickle format, which
+        is deprecated: it can only be loaded with ``from_file(..., allow_pickle=True)``.
         """
         if str(filename).lower().endswith(".json"):
             with open(filename, "w", encoding="utf-8") as file:
                 json.dump(self.to_dict(), file, indent=1)
         else:
+            warnings.warn(
+                message="Saving calibration models as pickle is deprecated, use a .json filename.",
+                category=DeprecationWarning,
+                stacklevel=2,
+            )
             with open(filename, "wb") as file:
                 pickle.dump(self, file)
 
     @staticmethod
-    def from_file(filename):
+    def from_file(filename, *, allow_pickle: bool = False):
         """
-        Loads a calibration model from a file (.json portable format or legacy pickle).
+        Loads a calibration model from a file.
+
+        Args:
+            filename:
+                File written by :meth:`save`. ``.json`` is the portable format; any other
+                extension is taken as the legacy pickle format.
+            allow_pickle:
+                Allow the legacy pickle format (deprecated). Loading a pickle can run any
+                code its author put in it, so set this only for files you trust.
+
+        Convert a trusted legacy file to the portable format with:
+        ```python
+        CalibrationModel.from_file("old.pkl", allow_pickle=True).save("new.json")
+        ```
+        The .json file holds the calibration itself, not the spectra it was derived from.
         """
         if str(filename).lower().endswith(".json"):
             with open(filename, "r", encoding="utf-8") as file:
                 return CalibrationModel.from_dict(json.load(file))
+        if not allow_pickle:
+            raise ValueError(
+                f"{str(filename)!r} is not a .json file, so it would be loaded as a pickle, which "
+                "can run any code its author put in it. If you trust the file, convert it: "
+                "CalibrationModel.from_file(filename, allow_pickle=True).save('model.json')"
+            )
+        warnings.warn(
+            message="Loading calibration models from pickle is deprecated, save them as .json.",
+            category=DeprecationWarning,
+            stacklevel=2,
+        )
         with open(filename, "rb") as file:
             return pickle.load(file)
 

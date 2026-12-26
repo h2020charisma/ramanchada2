@@ -3,6 +3,8 @@ import numpy as np
 import json
 from typing import Literal, Union
 
+from .safe_equation import check_equation, evaluate_equation
+
 # Single source of truth for the interpolator options offered across the calibration API.
 # "pchippolyinverse" is a deprecated alias of "polyinverse", accepted for backward
 # compatibility. "rbf" and "cubic_spline" were removed from the public options;
@@ -359,19 +361,20 @@ class ParametricModel:
     reference fitted with the certificate's own functional form (a polynomial of
     the certificate's order, or the certificate's log-Gaussian), so the response
     is analytic and noise-free instead of a raw/smoothed interpolation. The
-    equation is the certificate's own (config-sourced) expression -- the same
-    trusted ``eval`` pattern as ``YCalibrationCertificate.response_function``.
+    equation can come from a calibration file made by someone else, so it is never
+    executed as Python; see ``safe_equation`` for the supported expressions.
     """
 
     def __init__(self, equation, param_names, coef):
         self.equation = equation
         self.param_names = list(param_names)
         self.coef = [float(c) for c in np.asarray(coef, dtype=float)]
+        check_equation(self.equation, [*self.param_names, "x"])
 
     def __call__(self, x):
         local_vars = dict(zip(self.param_names, self.coef))
         local_vars["x"] = np.asarray(x, dtype=float)
-        return eval(self.equation, {"np": np}, local_vars)
+        return evaluate_equation(self.equation, local_vars)
 
     @staticmethod
     def from_dict(d=None):
