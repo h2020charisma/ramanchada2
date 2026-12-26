@@ -12,7 +12,7 @@ task, lifted out of its batch harness so it can be called on a single calibrated
 neon spectrum (plus an optional calcite spectrum) given a fitted
 :class:`~ramanchada2.protocols.calibration.calibration_model.CalibrationModel`.
 It takes a live model, not a file, so it is indifferent to how the model was
-persisted (pickle or JSON ``to_dict``/``from_dict``).
+persisted (JSON ``to_dict``/``from_dict``).
 
 Only the x-calibration model is used; y-calibration is intentionally not applied
 (CWA sections 3-4 are x-axis only).
