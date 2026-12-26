@@ -24,5 +24,5 @@ def central_moments(spe: Spectrum, /,
             continue
         mom[i] = np.sum((x - mom[1])**i * p)
         if normalize and i > 2:
-            mom[i] /= mom[2] ** i/2
+            mom[i] /= mom[2] ** (i/2)
     return [mom[i] for i in moments]
