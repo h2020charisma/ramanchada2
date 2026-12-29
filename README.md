@@ -166,6 +166,7 @@
 | tests/spectrum/creators/test\_from\_local\_file.py                         |       14 |        0 |    100% |           |
 | tests/spectrum/creators/test\_from\_stream.py                              |       23 |        0 |    100% |           |
 | tests/spectrum/creators/test\_spectrum\_init.py                            |       20 |        0 |    100% |           |
+| tests/spectrum/filters/test\_convolve.py                                   |       21 |        0 |    100% |           |
 | tests/spectrum/filters/test\_dropna.py                                     |       11 |        0 |    100% |           |
 | tests/spectrum/filters/test\_resample\_NUDFT.py                            |       22 |        0 |    100% |           |
 | tests/spectrum/filters/test\_resample\_spline.py                           |       16 |        0 |    100% |           |
@@ -176,7 +177,7 @@
 | tests/spectrum/test\_normalize.py                                          |       20 |        0 |    100% |           |
 | tests/spectrum/test\_random\_generator\_seeds.py                           |       90 |        0 |    100% |           |
 | tests/test\_matching\_stress.py                                            |       47 |        1 |     98% |        30 |
-| **TOTAL**                                                                  | **7139** | **1924** | **73%** |           |
+| **TOTAL**                                                                  | **7160** | **1924** | **73%** |           |
 
 
 ## Setup coverage badge
