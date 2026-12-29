@@ -2,6 +2,8 @@
 """Round-trip tests for the portable (JSON+CSV, CWA 18133 §8) calibration files."""
 
 import json
+import pickle
+import warnings
 
 import numpy as np
 import pytest
@@ -63,10 +65,40 @@ def test_json_matches_pickle(calmodel, spe_pst, tmp_path):
     jsn = str(tmp_path / "calmodel.json")
     pkl = str(tmp_path / "calmodel.pkl")
     calmodel.save(jsn)
-    calmodel.save(pkl)
+    with pytest.warns(DeprecationWarning, match="json"):
+        calmodel.save(pkl)
+    with pytest.warns(DeprecationWarning, match="json"):
+        loaded_pkl = CalibrationModel.from_file(pkl, allow_pickle=True)
     from_json = CalibrationModel.from_file(jsn).apply_calibration_x(spe_pst, spe_units="cm-1").x
-    from_pkl = CalibrationModel.from_file(pkl).apply_calibration_x(spe_pst, spe_units="cm-1").x
+    from_pkl = loaded_pkl.apply_calibration_x(spe_pst, spe_units="cm-1").x
     np.testing.assert_allclose(from_json, from_pkl, rtol=0, atol=1e-9)
+
+
+class _RunsCodeWhenUnpickled:
+    def __init__(self, marker):
+        self.marker = marker
+
+    def __reduce__(self):
+        return open, (self.marker, "w")
+
+
+@pytest.mark.parametrize("name", ["calmodel.pkl", "calmodel", "calmodel.json.bak"])
+def test_pickle_is_not_loaded_by_default(name, tmp_path):
+    """https://github.com/h2020charisma/ramanchada2/issues/254"""
+    marker = tmp_path / "executed"
+    path = tmp_path / name
+    path.write_bytes(pickle.dumps(_RunsCodeWhenUnpickled(str(marker))))
+    with pytest.raises(ValueError, match="allow_pickle=True"):
+        CalibrationModel.from_file(path)
+    assert not marker.exists()
+
+
+def test_json_does_not_warn(calmodel, tmp_path):
+    path = tmp_path / "calmodel.json"
+    with warnings.catch_warnings():
+        warnings.simplefilter("error", DeprecationWarning)
+        calmodel.save(path)
+        CalibrationModel.from_file(path)
 
 
 def test_json_is_portable(calmodel, tmp_path):
