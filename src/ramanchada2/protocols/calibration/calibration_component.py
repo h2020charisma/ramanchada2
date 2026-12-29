@@ -6,7 +6,7 @@ import numpy as np
 import pandas as pd
 from matplotlib.axes import Axes
 
-from ramanchada2.misc.plottable import Plottable
+from ramanchada2.misc.plottable import Plottable, legend_if_labelled
 from ramanchada2.spectrum import Spectrum
 
 
@@ -95,7 +95,7 @@ class CalibrationComponent(Plottable):
             )
 
         self._plot(ax[0], label=label, **kwargs)
-        ax[0].legend()
+        legend_if_labelled(ax[0])
         return ax
 
     def _plot(self, ax, **kwargs):

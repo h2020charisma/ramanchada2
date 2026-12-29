@@ -141,7 +141,6 @@ class CustomPChipInterpolator(PchipInterpolator):
         )
         ax.set_xlabel("Ne peak original/nm")
         ax.set_ylabel("Ne peak NIST/nm")
-        ax.grid(which="both", linestyle="--", linewidth=0.5, color="gray")
         ax.legend()
 
     def __str__(self):
@@ -184,7 +183,6 @@ class CustomCubicSplineInterpolator(CubicSpline):
         )
         ax.set_xlabel("X values")
         ax.set_ylabel("Y values")
-        ax.grid(which="both", linestyle="--", linewidth=0.5, color="gray")
         ax.legend()
 
     def __str__(self):
@@ -341,7 +339,6 @@ class CustomPolyInterpolator:
         )
         ax.set_xlabel("Original")
         ax.set_ylabel("Reference")
-        ax.grid(which="both", linestyle="--", linewidth=0.5, color="gray")
         ax.legend()
 
     def __str__(self):
@@ -444,7 +441,6 @@ class CustomRBFInterpolator(RBFInterpolator):
         )
         ax.set_xlabel("Ne peaks, nm")
         ax.set_ylabel("Reference peaks, nm")
-        ax.grid(which="both", linestyle="--", linewidth=0.5, color="gray")
         ax.legend()
 
     def __str__(self):
