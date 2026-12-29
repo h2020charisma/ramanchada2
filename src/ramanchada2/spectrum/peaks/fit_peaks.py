@@ -7,7 +7,8 @@ from pydantic import validate_call
 
 from ramanchada2.misc.spectrum_deco import (add_spectrum_filter,
                                             add_spectrum_method)
-from ramanchada2.misc.types.fit_peaks_result import FitPeaksResult
+from ramanchada2.misc.types.fit_peaks_result import (
+    FitPeaksResult, make_unfitted_group)
 from ramanchada2.misc.types.peak_candidates import (
     ListPeakCandidateMultiModel, PeakCandidateMultiModel)
 
@@ -154,6 +155,17 @@ def fit_peak_multimodel(spe, /, *,
         idx = (group.boundaries[0] < spe.x) & (spe.x < group.boundaries[1])
         x = spe.x[idx]
         y = spe.y[idx]
+        # free parameters of the final fit: peak centers (and optionally the baseline) are released
+        n_free = sum(p.vary for p in par.values()) + sum(
+            not par[f'p{i}_center'].vary for i in range(len(group.peaks)))
+        if vary_baseline:
+            n_free += sum(not par[name].vary for name in ('bl_slope', 'bl_intercept'))
+        if len(x) < n_free:
+            logger.warning(
+                f'Group with boundaries {tuple(group.boundaries)} is not fitted: '
+                f'{len(x)} samples are fewer than the {n_free} free parameters of the model')
+            fit_res.append(make_unfitted_group())
+            continue
         for i in range(len(group.peaks)):
             par[f'p{i}_center'].set(vary=False)
         fr = mod.fit(y, x=x, params=par, iter_cb=iter_cb,  **kwargs_fit)

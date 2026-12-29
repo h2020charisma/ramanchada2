@@ -4,11 +4,40 @@ from typing import List
 
 import numpy as np
 import pandas as pd
+from lmfit.minimizer import MinimizerResult
 from lmfit.model import Model, ModelResult, Parameters
 
 from ..plottable import Plottable
 from .peak_candidates import ListPeakCandidateMultiModel
 from ramanchada2.spectrum.spectrum import Spectrum
+
+
+def _unfitted_func(x):
+    return x
+
+
+def make_unfitted_group() -> ModelResult:
+    """Placeholder for a candidate group that was not fitted.
+
+    It is a ``ModelResult`` without any parameters, so it contributes nothing to
+    ``centers``, ``fwhm``, ``amplitudes``, ``center_amplitude``, ``to_dataframe*``
+    while keeping the group index aligned with the candidates.
+    """
+    params = Parameters()
+    modres = ModelResult(Model(_unfitted_func, None), params)
+    # `values` (used by the FitPeaksResult properties) reads the params of `result`
+    modres.result = MinimizerResult()
+    modres.result.params = params
+    # needed to evaluate the model when the result is restored by `loads`
+    modres.userkws = {'x': np.array([])}
+    modres.userargs = (np.array([]),)
+    modres.init_values = {}
+    return modres
+
+
+def is_unfitted_group(group) -> bool:
+    """True for a placeholder created by `make_unfitted_group` (also after dumps/loads)."""
+    return len(group.params) == 0
 
 
 class FitPeaksResult(UserList, Plottable):
@@ -33,6 +62,9 @@ class FitPeaksResult(UserList, Plottable):
     def boundaries(self, n_sigma=5):
         bounds = list()
         for group in self:
+            if is_unfitted_group(group):
+                bounds.append((np.nan, np.nan))
+                continue
             pos = np.array([v for k, v in group.values.items() if k.endswith('center')])
             sig = np.array([v for k, v in group.values.items() if k.endswith('fwhm')])
             sig /= 2.35
@@ -97,14 +129,20 @@ class FitPeaksResult(UserList, Plottable):
 
         if peak_candidate_groups is None:
             for group_i, (bound, fitres) in enumerate(zip(self.boundaries(), self)):
+                if is_unfitted_group(fitres):
+                    continue
                 x = np.linspace(*bound, 200)
                 group_plot(x, fitres, label=f'group {group_i}')
         elif isinstance(peak_candidate_groups, ListPeakCandidateMultiModel):
             for group_i, (cand, fitres) in enumerate(zip(peak_candidate_groups, self)):
+                if is_unfitted_group(fitres):
+                    continue
                 x = np.linspace(*cand.boundaries, 2000)
                 group_plot(x, fitres, label=f'group {group_i}')
         else:
             for group_i, fitres in enumerate(self):
+                if is_unfitted_group(fitres):
+                    continue
                 left, right = peak_candidate_groups[group_i].boundaries(n_sigma=3)
                 x = np.linspace(left, right, 100)
                 group_plot(x, fitres, label=f'group {group_i}')
@@ -115,7 +153,8 @@ class FitPeaksResult(UserList, Plottable):
                 dict(name=f'g{group:02d}_{key}', value=val.value, stderr=val.stderr)
                 for group, res in enumerate(self)
                 for key, val in res.params.items()
-            ]
+            ],
+            columns=['name', 'value', 'stderr'],
         ).sort_values('name')
 
     def to_dataframe_peaks(self):
@@ -139,6 +178,8 @@ class FitPeaksResult(UserList, Plottable):
         last_i = 0
         last_y = 0
         for m in self:
+            if is_unfitted_group(m):
+                continue
             mx = m.userkws['x']
             xi = np.searchsorted(xarr, mx)
             evalm = m.eval()

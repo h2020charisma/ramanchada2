@@ -8,16 +8,21 @@ the real neon and calcite. Pure helpers and the plausibility guard are covered
 deterministically alongside.
 """
 
+import logging
+
 import numpy as np
 import pytest
 import ramanchada2.misc.constants as rc2const
+from ramanchada2.misc.types.peak_candidates import ListPeakCandidateMultiModel
 from ramanchada2.misc.utils.ramanshift_to_wavelength import (
     abs_nm_to_shift_cm_1,
     shift_cm_1_to_abs_nm,
 )
 from ramanchada2.protocols.calibration.calibration_model import CalibrationModel
 from ramanchada2.protocols.calibration.resolution import (
+    CALCITE_REF_CM1,
     detect_uniform_grid,
+    fit_calcite_1085,
     fit_pixel_resolution_curve,
     MIN_NEON_PEAKS,
     neon_reference_cm1,
@@ -173,3 +178,35 @@ def test_calcite_narrower_than_neon_is_flagged_not_applied():
     assert res.laser_effect_ratio is None
     assert not np.isfinite(res.spectral_res).any()
     assert any("implausible" in n.lower() for n in res.notes)
+
+
+def test_calcite_fit_survives_a_candidate_group_with_too_few_samples(monkeypatch, caplog):
+    """A candidate group narrower than the number of free parameters used to make
+    ``fit_peak_multimodel`` raise, which sent ``fit_calcite_1085`` from Voigt to
+    Gaussian (which failed the same way) and finally to ``None``. The group is now
+    skipped with a warning and the calcite peak is fitted with the Voigt profile."""
+    x = np.arange(900.0, 1300.0, 0.5)
+    spe = _gauss(x, [CALCITE_REF_CM1], fwhm=8.0, seed=3)
+
+    def find_peaks_with_tiny_group(self, **kwargs):
+        calcite = dict(
+            peaks=[dict(amplitude=100, position=CALCITE_REF_CM1, sigma=3.4)],
+            boundaries=(CALCITE_REF_CM1 - 30, CALCITE_REF_CM1 + 30),
+        )
+        # strictly inside (1029.5, 1032.5) there are 5 samples; 2 peaks need more parameters
+        tiny = dict(
+            peaks=[dict(amplitude=1e-3, position=1030.5, sigma=0.5),
+                   dict(amplitude=1e-3, position=1031.5, sigma=0.5)],
+            boundaries=(1029.5, 1032.5),
+        )
+        return ListPeakCandidateMultiModel(root=[tiny, calcite])
+
+    monkeypatch.setattr(Spectrum, 'find_peak_multipeak', find_peaks_with_tiny_group)
+
+    with caplog.at_level(logging.WARNING):
+        peak, _ = fit_calcite_1085(spe)
+
+    assert peak is not None
+    assert peak['profile'] == 'Voigt'  # no fallback to Gaussian
+    assert peak['center'] == pytest.approx(CALCITE_REF_CM1, abs=1.0)
+    assert any('not fitted' in r.getMessage() for r in caplog.records)
