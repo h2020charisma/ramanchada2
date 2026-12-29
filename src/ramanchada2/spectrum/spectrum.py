@@ -112,14 +112,35 @@ class Spectrum(Plottable):
         spe = proc(*step.args, **step.kwargs)
         return spe
 
+    # keyword arguments understood by ax.errorbar only (not by ax.plot)
+    _ERRORBAR_ONLY_KWARGS = ('ecolor', 'elinewidth', 'capsize', 'capthick', 'barsabove',
+                             'lolims', 'uplims', 'xlolims', 'xuplims', 'errorevery')
+
     def _plot(self, ax, *args, **kwargs):
-        ax.errorbar(
-            self.x,
-            self.y,
-            xerr=self.x_err,
-            yerr=self.y_err,
-            **kwargs
-        )
+        # errors explicitly passed by the caller take precedence over the spectrum's own
+        user_xerr = kwargs.pop('xerr', None)
+        user_yerr = kwargs.pop('yerr', None)
+        has_user_err = user_xerr is not None or user_yerr is not None
+        has_own_err = ((self._x_err is not None and np.any(self._x_err))
+                       or (self._y_err is not None and np.any(self._y_err)))
+
+        if has_user_err or has_own_err:
+            ax.errorbar(
+                self.x,
+                self.y,
+                xerr=user_xerr if user_xerr is not None else self.x_err,
+                yerr=user_yerr if user_yerr is not None else self.y_err,
+                **kwargs
+            )
+            return
+
+        # no errors: plain line plot, so errorbar rcParams (e.g. capsize) do not draw markers
+        for k in self._ERRORBAR_ONLY_KWARGS:
+            kwargs.pop(k, None)
+        fmt = kwargs.pop('fmt', '')
+        if fmt is None or str(fmt).lower() == 'none':
+            return  # errorbar(fmt='none') draws no data line
+        ax.plot(self.x, self.y, fmt, **kwargs)
 
     def _sort_x(self):
         idx = np.argsort(self.x)
