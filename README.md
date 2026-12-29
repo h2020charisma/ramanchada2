@@ -46,7 +46,7 @@
 | src/ramanchada2/misc/spectrum\_deco/spectrum\_filter.py                    |       20 |        1 |     95% |        23 |
 | src/ramanchada2/misc/spectrum\_deco/spectrum\_method.py                    |       11 |        1 |     91% |        13 |
 | src/ramanchada2/misc/types/\_\_init\_\_.py                                 |        3 |        0 |    100% |           |
-| src/ramanchada2/misc/types/fit\_peaks\_result.py                           |      104 |       32 |     69% |16-19, 27, 31, 56, 66, 70, 102-110, 113, 135, 138-150 |
+| src/ramanchada2/misc/types/fit\_peaks\_result.py                           |      129 |       28 |     78% |45-48, 88, 98, 143-148, 174, 177-191 |
 | src/ramanchada2/misc/types/peak\_candidates.py                             |       90 |       28 |     69% |27, 34, 37, 47-48, 51-56, 64, 68, 72, 76, 80, 88, 94, 101, 104-105, 108, 115, 121-122, 125, 131, 134 |
 | src/ramanchada2/misc/types/positive\_not\_multiple.py                      |        2 |        0 |    100% |           |
 | src/ramanchada2/misc/types/pydantic\_base\_model.py                        |       12 |        2 |     83% |    13, 23 |
@@ -136,7 +136,7 @@
 | src/ramanchada2/spectrum/peaks/\_\_init\_\_.py                             |        3 |        0 |    100% |           |
 | src/ramanchada2/spectrum/peaks/find\_peaks.py                              |      118 |       35 |     70% |84-86, 110-135, 139-161 |
 | src/ramanchada2/spectrum/peaks/find\_peaks\_BayesianGaussianMixture.py     |       14 |        6 |     57% |     42-50 |
-| src/ramanchada2/spectrum/peaks/fit\_peaks.py                               |      111 |       19 |     83% |57-62, 65-69, 72-75, 85-88 |
+| src/ramanchada2/spectrum/peaks/fit\_peaks.py                               |      118 |       19 |     84% |58-63, 66-70, 73-76, 86-89 |
 | src/ramanchada2/spectrum/peaks/get\_fitted\_peaks.py                       |       18 |        9 |     50% |     45-56 |
 | src/ramanchada2/spectrum/spectrum.py                                       |      180 |       46 |     74% |38, 71, 77, 80-83, 89, 98-100, 133, 180-186, 208, 212-218, 225, 229-235, 244-247, 259-266, 270-272 |
 | src/ramanchada2/theoretical\_lines/\_\_init\_\_.py                         |        0 |        0 |    100% |           |
@@ -153,12 +153,13 @@
 | tests/misc/test\_argmin2d\_align.py                                        |       12 |        0 |    100% |           |
 | tests/peak/pearson4\_test.py                                               |       50 |        0 |    100% |           |
 | tests/peak/test\_find\_peaks.py                                            |        5 |        0 |    100% |           |
+| tests/peak/test\_fit\_peak\_multimodel\_small\_group.py                    |       96 |        0 |    100% |           |
 | tests/protocols/test\_calibrationmodel.py                                  |      182 |       59 |     68% |126-129, 138-148, 173-207, 214-220, 233-234, 257-264, 269-270, 320-326, 348-349 |
 | tests/protocols/test\_calmodel\_serialization.py                           |       93 |        0 |    100% |           |
 | tests/protocols/test\_metadataextractor.py                                 |       16 |        1 |     94% |        19 |
 | tests/protocols/test\_nexus\_export.py                                     |      328 |        9 |     97% |105-110, 141, 445, 457 |
 | tests/protocols/test\_qmatch\_robust\_filter.py                            |       47 |        0 |    100% |           |
-| tests/protocols/test\_resolution.py                                        |       78 |        0 |    100% |           |
+| tests/protocols/test\_resolution.py                                        |       94 |        0 |    100% |           |
 | tests/protocols/test\_twinning.py                                          |       50 |        0 |    100% |           |
 | tests/protocols/test\_xcal\_interpolator\_selection.py                     |       23 |        0 |    100% |           |
 | tests/protocols/test\_ycalibration\_fit.py                                 |       64 |        0 |    100% |           |
@@ -177,7 +178,7 @@
 | tests/spectrum/test\_normalize.py                                          |       20 |        0 |    100% |           |
 | tests/spectrum/test\_random\_generator\_seeds.py                           |       90 |        0 |    100% |           |
 | tests/test\_matching\_stress.py                                            |       47 |        1 |     98% |        30 |
-| **TOTAL**                                                                  | **7160** | **1924** | **73%** |           |
+| **TOTAL**                                                                  | **7304** | **1920** | **74%** |           |
 
 
 ## Setup coverage badge
