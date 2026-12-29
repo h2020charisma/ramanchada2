@@ -3,6 +3,7 @@ from typing import Dict, Literal
 
 import numpy as np
 import pandas as pd
+from scipy.stats import median_abs_deviation
 from ramanchada2.protocols.calibration import qmatch
 from ramanchada2.protocols.calibration.interpolators import (
     CustomCubicSplineInterpolator,
@@ -567,7 +568,14 @@ def match_peaks(spe_pos_dict, ref_dict, spe_units, match_method="qargmin2d",
             raise err
 
 
-def fit_peaks(spe_to_process, find_kw, fit_peaks_kw, profile="Gaussian", should_fit=True):
+def _noise_mad_finite(spe):
+    """Same as ``spe.y_noise_MAD()`` but computed on the finite samples only."""
+    y = np.asarray(spe.y, dtype=float)
+    return median_abs_deviation(np.diff(y[np.isfinite(y)]))
+
+
+def fit_peaks(spe_to_process, find_kw, fit_peaks_kw, profile="Gaussian", should_fit=True,
+              prominence_coeff=None):
 
     fit_res = None
 
@@ -575,6 +583,12 @@ def fit_peaks(spe_to_process, find_kw, fit_peaks_kw, profile="Gaussian", should_
     # baseline removal might be done during preprocessing
     center_err_threshold = 0.5
     find_kw = {**(find_kw or {}), "sharpening": None}  # don't mutate the caller's dict
+    if prominence_coeff is not None and "prominence" not in find_kw:
+        noise = _noise_mad_finite(spe_to_process)
+        if np.isfinite(noise):
+            find_kw["prominence"] = prominence_coeff * noise
+        else:
+            logger.warning("noise of the spectrum is not finite; prominence_coeff ignored")
     cand = spe_to_process.find_peak_multipeak(**find_kw)
     # print(cand.get_ampl_pos_fwhm())
 
@@ -603,24 +617,47 @@ def match_peaks4analysis(
         spectra, ref=None, spe_units="nm",
         find_kw=None, fit_peaks_kw=None, profile="Gaussian", should_fit=True,
         match_method="qargmin2d",
-        stages=["1.original"], auto_reduce_degree=False):
+        stages=["1.original"], auto_reduce_degree=False,
+        prominence_coeff=None, max_distance=None):
     """
+    ``find_kw`` is passed to the peak finder for **all** spectra in ``spectra``
+    (the same dict, whatever their scale), so a fixed ``prominence`` in it is
+    rarely appropriate for spectra of different stages; see ``prominence_coeff``.
+
     ``auto_reduce_degree`` (default ``False``) is passed through to
     ``match_peaks``: set ``True`` when ``ref`` is a sparse reference set (e.g.
     CAL/PST verification with a handful of certified positions) so the
     degree-2 RANSAC outlier filter automatically falls back to a lower degree
     rather than running underdetermined; see
     ``qmatch.robust_poly_residual_filter``.
+
+    ``prominence_coeff`` (default ``None``: no change) sets the prominence of
+    the peak finder separately for each spectrum (i.e. for each stage, on the
+    spectrum actually searched) as ``prominence_coeff * y_noise_MAD()``, where
+    the noise is computed after dropping non-finite values. An explicit
+    ``prominence`` in ``find_kw`` takes precedence.
+
+    ``max_distance`` (default ``None``: no change) is the largest allowed
+    ``|spe - reference|`` in ``spe_units``. A farther pair stays in the returned
+    DataFrame, but with ``inlier_mask=False``, so references whose peak was not
+    found remain visible. The distance check is applied to the result of
+    ``match_peaks`` (the pairing itself is not changed).
     """
     if spectra is None or ref is None:
         return None
     matched_peaks = None
     for spe, stage in list(zip(spectra, stages)):
         fit_res, spe_pos_dict = fit_peaks(
-            spe, find_kw, fit_peaks_kw, profile=profile, should_fit=should_fit)
+            spe, find_kw, fit_peaks_kw, profile=profile, should_fit=should_fit,
+            prominence_coeff=prominence_coeff)
         _x, _ref, _, _, df_calib = match_peaks(
             spe_pos_dict, ref, spe_units=spe_units, match_method=match_method,
             auto_reduce_degree=auto_reduce_degree)
+        if max_distance is not None and len(df_calib) > 0:
+            too_far = (df_calib["spe"] - df_calib["reference"]).abs() > max_distance
+            df_calib["inlier_mask"] = (
+                df_calib["inlier_mask"] if "inlier_mask" in df_calib else True
+            ) & ~too_far
         df_calib["match_mode"] = match_method
         df_calib["before_after"] = stage
         matched_peaks = df_calib if matched_peaks is None else pd.concat([matched_peaks, df_calib])
