@@ -760,11 +760,14 @@ ne_peaks_nist = [
 neon_wl_514_nist_dict = _create_dict_for_laser(514, raman_range=(-500, 4000), peaks=ne_peaks_cwa[0])
 neon_wl_532_nist_dict = _create_dict_for_laser(532, raman_range=(-500, 4000), peaks=ne_peaks_cwa[0])
 neon_wl_633_nist_dict = _create_dict_for_laser(633, raman_range=(-500, 3500), peaks=ne_peaks_cwa[0])
+neon_wl_660_nist_dict = _create_dict_for_laser(660, raman_range=(-500, 3500), peaks=ne_peaks_cwa[0])
 neon_wl_785_nist_dict = _create_dict_for_laser(785, raman_range=(-500, 3500), peaks=ne_peaks_cwa[0])
 
-# Your existing NEON_WL constant
+# NOTE: CWA 18133 was validated on 532 and 785 nm lasers only; 514, 633 and 660 nm
+# are outside the validated range.
 NEON_WL: Final = {
     785: neon_wl_785_nist_dict,
+    660: neon_wl_660_nist_dict,
     633: neon_wl_633_nist_dict,
     532: neon_wl_532_nist_dict,
     514: neon_wl_514_nist_dict,
