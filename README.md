@@ -20,8 +20,8 @@
 | src/ramanchada2/io/experimental/rc1\_parser/binary\_readers.py             |      143 |      136 |      5% |16-37, 41-116, 120-125, 130-134, 138-202 |
 | src/ramanchada2/io/experimental/rc1\_parser/io.py                          |       50 |       11 |     78% |20, 22, 26, 28, 32, 38, 62-66 |
 | src/ramanchada2/io/experimental/rc1\_parser/third\_party\_readers.py       |       35 |        1 |     97% |        29 |
-| src/ramanchada2/io/experimental/rc1\_parser/txt\_format\_readers.py        |      122 |       37 |     70% |11-43, 84, 99-100, 110-115, 129, 131, 170-171 |
-| src/ramanchada2/io/experimental/read\_csv.py                               |       11 |        7 |     36% |     10-19 |
+| src/ramanchada2/io/experimental/rc1\_parser/txt\_format\_readers.py        |      133 |       36 |     73% |11-43, 101-102, 112-117, 151, 153, 192-193 |
+| src/ramanchada2/io/experimental/read\_csv.py                               |       11 |        5 |     55% |     12-19 |
 | src/ramanchada2/io/experimental/read\_spe.py                               |       11 |        1 |     91% |         8 |
 | src/ramanchada2/io/experimental/read\_txt.py                               |       43 |        0 |    100% |           |
 | src/ramanchada2/io/experimental/rruf\_format.py                            |       28 |        1 |     96% |        45 |
@@ -110,7 +110,7 @@
 | src/ramanchada2/spectrum/creators/from\_cache\_or\_calc.py                 |       42 |        2 |     95% |    43, 62 |
 | src/ramanchada2/spectrum/creators/from\_chada.py                           |        9 |        0 |    100% |           |
 | src/ramanchada2/spectrum/creators/from\_delta\_lines.py                    |       28 |        1 |     96% |        45 |
-| src/ramanchada2/spectrum/creators/from\_local\_file.py                     |       58 |        7 |     88% |54, 56, 66-67, 72, 82, 94 |
+| src/ramanchada2/spectrum/creators/from\_local\_file.py                     |       58 |        5 |     91% |54, 56, 72, 82, 94 |
 | src/ramanchada2/spectrum/creators/from\_simulation.py                      |       25 |       14 |     44% |     45-61 |
 | src/ramanchada2/spectrum/creators/from\_spectral\_component\_collection.py |       10 |        3 |     70% |     25-27 |
 | src/ramanchada2/spectrum/creators/from\_stream.py                          |       75 |        6 |     92% |36-40, 47, 63 |
@@ -146,6 +146,7 @@
 | tests/end\_to\_end/test\_generate\_and\_fit.py                             |       33 |        0 |    100% |           |
 | tests/hierarchy\_test.py                                                   |        7 |        0 |    100% |           |
 | tests/io/experimental/test\_input.py                                       |       10 |        1 |     90% |        10 |
+| tests/io/experimental/test\_txt\_columns.py                                |       29 |        0 |    100% |           |
 | tests/io/simulated/crystal/test\_discrete\_lines\_dat.py                   |       12 |        0 |    100% |           |
 | tests/io/simulated/crystal/test\_discrete\_lines\_out.py                   |        5 |        0 |    100% |           |
 | tests/io/simulated/vasp/test\_vasp\_simulation\_dat.py                     |        7 |        0 |    100% |           |
@@ -175,7 +176,7 @@
 | tests/spectrum/test\_normalize.py                                          |       20 |        0 |    100% |           |
 | tests/spectrum/test\_random\_generator\_seeds.py                           |       90 |        0 |    100% |           |
 | tests/test\_matching\_stress.py                                            |       47 |        1 |     98% |        30 |
-| **TOTAL**                                                                  | **7099** | **1929** | **73%** |           |
+| **TOTAL**                                                                  | **7139** | **1924** | **73%** |           |
 
 
 ## Setup coverage badge
