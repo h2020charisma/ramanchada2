@@ -34,8 +34,10 @@ def test_from_cache_or_calc():
                                                    nbins=3000,
                                                    cachefile=cachefile)
         spe_gaus = spe_deltas.convolve('gaussian', sigma=20).normalize()
-        spe_baseline = spe_gaus.add_baseline(n_freq=20, pedestal=.02, amplitude=.15)
-        spe_noise = spe_baseline.add_gaussian_noise(sigma=.05).normalize()
+        # fixed seeds: the weakest line is only just above the prominence threshold,
+        # so unseeded noise/baseline occasionally hide it and the peak count becomes 3
+        spe_baseline = spe_gaus.add_baseline(n_freq=20, pedestal=.02, amplitude=.15, rng_seed=1)
+        spe_noise = spe_baseline.add_gaussian_noise(sigma=.05, rng_seed=2).normalize()
         spe_cand = spe_noise.find_peak_multipeak_filter(prominence=.3, width=25)
         spe_fit = spe_cand.fit_peaks_filter(profile='Gaussian')
 
