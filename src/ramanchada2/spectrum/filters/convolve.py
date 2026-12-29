@@ -52,6 +52,7 @@ def convolve(
             shape_fun = getattr(lmfit.lineshapes, lineshape)
 
         leny = len(old_spe.y)
-        x = np.arange(-(leny-1)//2, (leny+1)//2, dtype=float)
+        # centre the kernel on index (leny-1)//2, as scipy.signal.convolve(mode='same') does
+        x = np.arange(leny, dtype=float) - (leny-1)//2
         shape_val = shape_fun(x, **kwargs)
         new_spe.y = signal.convolve(old_spe.y, shape_val, mode='same')
