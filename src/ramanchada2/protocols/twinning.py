@@ -1,3 +1,14 @@
+"""CHARISMA twinning protocol (CWA18134).
+
+TwinningComponent derives the correction factor (CF) between a reference and
+a twinned instrument, harmonizes the twinned spectra and, with
+quality_factor(), evaluates the quality of harmonization Q_HI (Formula 4):
+Q_HI = 1 - |A_R - A_T| / A_R per laser power pair, averaged over the pairs
+(1 is ideal, above 0.9 very good). quality_factor() rejects non-finite or
+non-positive reference areas, non-finite or negative twinned areas and empty
+frames with a ValueError, and takes an optional min_pairs (CWA18134 6.2 asks
+for 5 laser powers; no default rule is applied).
+"""
 import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
@@ -213,6 +224,7 @@ class TwinningComponent(Plottable):
         source_reference="area",
         source_twinned="area_harmonized",
         target="qhi",
+        min_pairs=None,
     ):
         """Quality of harmonization (Q_HI), CWA18134 Formula 4.
 
@@ -220,13 +232,28 @@ class TwinningComponent(Plottable):
         twinned) spectra and their average, where A_R is the area under the
         reference spectrum and A_T the area under the CF-harmonized twinned
         spectrum. Q_HI = 1 means ideal harmonization, values above 0.9
-        indicate very good harmonization.
+        indicate very good harmonization. Q_HI is dimensionless.
 
         Requires derive_model() (which fills the source_reference areas) and
         process() (which fills the source_twinned harmonized areas) to have
         been called first. Rows are paired positionally, like
         normalize_by_laserpower_time, so both frames must have the same
-        number of rows, one per laser power.
+        number of rows, one per laser power, in the same order; the pairing
+        is not checked against laser_power_percent.
+
+        Args:
+            source_reference (str): column of the reference areas (A_R).
+            source_twinned (str): column of the harmonized twinned areas (A_T).
+            target (str): name of the Q_HI column in the result.
+            min_pairs (int, optional): if given, the minimum number of power
+                pairs required (CWA18134 6.2 asks for 5 laser powers); there
+                is no default rule, so None only requires at least one pair.
+
+        Raises:
+            ValueError: if a column is missing, the frames differ in length
+                or are empty, fewer than min_pairs pairs are present, any
+                A_R is not finite and > 0, or any A_T is not finite and >= 0
+                (the offending row indices are named in the message).
 
         Returns:
             pandas.DataFrame: one row per power pair with the paired areas
@@ -245,11 +272,54 @@ class TwinningComponent(Plottable):
                     source_twinned
                 )
             )
+        for frame_name, frame, columns in (
+            ("reference", self.reference, ["laser_power_mW"]),
+            ("twinned", self.twinned, ["laser_power_mW", "laser_power_percent"]),
+        ):
+            missing = [c for c in columns if c not in frame.columns]
+            if missing:
+                raise ValueError(
+                    "Column(s) {} not found in the {} frame".format(missing, frame_name)
+                )
         if len(self.reference) != len(self.twinned):
             raise ValueError(
                 "Reference and twinned frames have {} and {} rows; rows are paired "
                 "positionally, so both must have one row per laser power".format(
                     len(self.reference), len(self.twinned)
+                )
+            )
+        n_pairs = len(self.reference)
+        if n_pairs == 0:
+            raise ValueError("No power pairs: reference and twinned frames are empty")
+        if min_pairs is not None and n_pairs < min_pairs:
+            raise ValueError(
+                "Only {} power pairs, at least {} required".format(n_pairs, min_pairs)
+            )
+        areas_reference = pd.to_numeric(
+            self.reference[source_reference], errors="coerce"
+        ).to_numpy(dtype=float)
+        areas_twinned = pd.to_numeric(
+            self.twinned[source_twinned], errors="coerce"
+        ).to_numpy(dtype=float)
+        # NaN would silently drop out of mean(), so reject it explicitly
+        bad_reference = [
+            i
+            for i, a in enumerate(areas_reference)
+            if not (np.isfinite(a) and a > 0)
+        ]
+        if bad_reference:
+            raise ValueError(
+                "Reference area '{}' must be finite and > 0; offending rows {}".format(
+                    source_reference, bad_reference
+                )
+            )
+        bad_twinned = [
+            i for i, a in enumerate(areas_twinned) if not (np.isfinite(a) and a >= 0)
+        ]
+        if bad_twinned:
+            raise ValueError(
+                "Twinned area '{}' must be finite and >= 0; offending rows {}".format(
+                    source_twinned, bad_twinned
                 )
             )
         rows = []
@@ -258,11 +328,6 @@ class TwinningComponent(Plottable):
         ):
             area_reference = row_reference[source_reference]
             area_twinned = row_twinned[source_twinned]
-            # 'not > 0' also rejects NaN, which would silently skew the mean
-            if not area_reference > 0:
-                raise ValueError(
-                    "Reference area must be positive, got {}".format(area_reference)
-                )
             rows.append(
                 {
                     "laser_power_percent": row_twinned["laser_power_percent"],
