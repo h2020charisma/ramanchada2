@@ -74,7 +74,7 @@
 | src/ramanchada2/protocols/calibration/ycalibration.py                      |      215 |       21 |     90% |108, 112, 169-170, 174, 294-295, 297-299, 302, 305-324, 348, 367-368 |
 | src/ramanchada2/protocols/metadata\_helper.py                              |       22 |       10 |     55% |3, 8, 11, 16, 21, 26, 29-32 |
 | src/ramanchada2/protocols/spectraframe.py                                  |       86 |       12 |     86% |50-51, 54-57, 75, 84-88, 94 |
-| src/ramanchada2/protocols/twinning.py                                      |      248 |        6 |     98% |196, 201, 278-279, 335, 436 |
+| src/ramanchada2/protocols/twinning.py                                      |      141 |        6 |     96% |117, 142-143, 150-152 |
 | src/ramanchada2/spectral\_components/\_\_init\_\_.py                       |        3 |        0 |    100% |           |
 | src/ramanchada2/spectral\_components/baseline/\_\_init\_\_.py              |        0 |        0 |    100% |           |
 | src/ramanchada2/spectral\_components/baseline/analytical.py                |        0 |        0 |    100% |           |
@@ -161,7 +161,7 @@
 | tests/protocols/test\_nexus\_export.py                                     |      328 |        9 |     97% |105-110, 141, 445, 457 |
 | tests/protocols/test\_qmatch\_robust\_filter.py                            |       47 |        0 |    100% |           |
 | tests/protocols/test\_resolution.py                                        |       94 |        0 |    100% |           |
-| tests/protocols/test\_twinning.py                                          |      380 |        0 |    100% |           |
+| tests/protocols/test\_twinning.py                                          |      129 |        0 |    100% |           |
 | tests/protocols/test\_xcal\_interpolator\_selection.py                     |       23 |        0 |    100% |           |
 | tests/protocols/test\_ycalibration\_fit.py                                 |       64 |        0 |    100% |           |
 | tests/protocols/test\_ycalibration\_range.py                               |       24 |        0 |    100% |           |
@@ -180,7 +180,7 @@
 | tests/spectrum/test\_random\_generator\_seeds.py                           |       90 |        0 |    100% |           |
 | tests/test\_matching\_stress.py                                            |       47 |        1 |     98% |        30 |
 | tests/test\_plotting.py                                                    |       83 |        0 |    100% |           |
-| **TOTAL**                                                                  | **7966** | **1890** | **76%** |           |
+| **TOTAL**                                                                  | **7608** | **1890** | **75%** |           |
 
 
 ## Setup coverage badge
