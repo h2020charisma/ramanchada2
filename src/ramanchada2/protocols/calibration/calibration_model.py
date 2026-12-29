@@ -3,7 +3,7 @@ import json
 import pickle
 import warnings
 
-from typing import Dict, Literal, Optional
+from typing import Dict, List, Literal, Optional
 
 import matplotlib.pyplot as plt
 from matplotlib.axes import Axes
@@ -13,7 +13,12 @@ from ramanchada2.misc.plottable import Plottable
 from ramanchada2.spectrum import Spectrum
 from .calibration_component import ProcessingModel
 from .interpolators import InterpolatorMethod
-from .xcalibration import LazerZeroingComponent, MatchMethod, XCalibrationComponent
+from .xcalibration import (
+    exclude_reference_lines,
+    LazerZeroingComponent,
+    MatchMethod,
+    XCalibrationComponent,
+)
 
 
 class CalibrationModel(ProcessingModel, Plottable):
@@ -154,9 +159,13 @@ class CalibrationModel(ProcessingModel, Plottable):
         match_method: MatchMethod = "qargmin2d",
         interpolator_method: InterpolatorMethod = "poly",
         extrapolate=True,
+        exclude_lines: Optional[List[float]] = None,
     ):
         """
         Derives x-calibration models using Neon and Silicon spectra.
+
+        ``exclude_lines`` is an optional list of Ne wavelengths (nm) to leave out of the
+        reference, so they are neither matched nor used in the fit.
         """
         self.components.clear()
         if ref_neon_units is None:
@@ -182,6 +191,7 @@ class CalibrationModel(ProcessingModel, Plottable):
             match_method=match_method,
             interpolator_method=interpolator_method,
             extrapolate=extrapolate,
+            exclude_lines=exclude_lines,
         )
         model_neon.nonmonotonic = self.nonmonotonic
         spe_sil_ne_calib = model_neon.process(
@@ -214,12 +224,23 @@ class CalibrationModel(ProcessingModel, Plottable):
         match_method: MatchMethod = "qargmin2d",
         interpolator_method: InterpolatorMethod = "poly",
         extrapolate=True,
+        exclude_lines: Optional[List[float]] = None,
     ):
+        """
+        Derives the x-calibration component and appends it to the model.
+
+        ``exclude_lines``: optional list of Ne wavelengths (nm) removed from the
+        reference (a copy; the input ``ref`` / ``NEON_WL`` is never modified), so they
+        are neither matched nor used in the fit. Lines matching nothing raise a warning.
+        """
         if find_kw is None:
             find_kw = {}
         if fit_peaks_kw is None:
             fit_peaks_kw = {}
         reference_peaks = rc2const.NEON_WL[self.laser_wl] if ref is None else ref
+        reference_peaks = exclude_reference_lines(
+            reference_peaks, exclude_lines, ref_units, self.laser_wl
+        )
         calibration_x = XCalibrationComponent(
             self.laser_wl,
             spe=spe,
@@ -250,7 +271,12 @@ class CalibrationModel(ProcessingModel, Plottable):
         match_method: MatchMethod = "qargmin2d",
         interpolator_method: InterpolatorMethod = "poly",
         extrapolate=True,
+        exclude_lines: Optional[List[float]] = None,
     ):
+        """
+        Deprecated, use :meth:`derive_model_x`. ``exclude_lines`` is an optional list of
+        Ne wavelengths (nm) left out of the reference (see ``_derive_model_curve``).
+        """
         warnings.warn(
             message="Do not use directly. Use derive_model_x instead.",
             category=DeprecationWarning,
@@ -267,6 +293,7 @@ class CalibrationModel(ProcessingModel, Plottable):
             match_method=match_method,
             interpolator_method=interpolator_method,
             extrapolate=extrapolate,
+            exclude_lines=exclude_lines,
         )
 
     def _derive_model_zero(
@@ -374,7 +401,14 @@ class CalibrationModel(ProcessingModel, Plottable):
         match_method: MatchMethod = "qargmin2d",
         interpolator_method: InterpolatorMethod = "poly",
         extrapolate=True,
+        exclude_lines: Optional[List[float]] = None,
     ):
+        """
+        Builds a CalibrationModel (neon x-calibration + silicon laser zeroing).
+
+        ``exclude_lines``: optional list of Ne wavelengths (nm) to leave out of the
+        neon reference, so they are neither matched nor used in the fit.
+        """
         if neon_wl is None:
             neon_wl = rc2const.NEON_WL[laser_wl]
         # copy before adding "prominence", so the caller's dict is not modified
@@ -397,6 +431,7 @@ class CalibrationModel(ProcessingModel, Plottable):
             match_method=match_method,
             interpolator_method=interpolator_method,
             extrapolate=extrapolate,
+            exclude_lines=exclude_lines,
         )
         spe_sil_ne_calib = model_neon.process(
             spe_sil, spe_units="cm-1", convert_back=False
