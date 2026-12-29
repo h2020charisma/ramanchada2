@@ -70,6 +70,7 @@ def exclude_reference_lines(ref, exclude_lines, ref_units="nm", laser_wl=None):
         )
     return {k: v for (k, v), d in zip(ref.items(), drop) if not d}
 
+
 # Single source of truth for the peak-matching options offered across the calibration API.
 MatchMethod = Literal[
     "qargmin2d", "argmin2d", "cluster", "assignment", "monotonic", "dynamicp"
