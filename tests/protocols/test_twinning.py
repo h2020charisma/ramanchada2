@@ -1,4 +1,7 @@
+from typing import Any
+
 import matplotlib.pyplot as plt
+
 import numpy as np
 import pandas as pd
 import pytest
@@ -93,12 +96,12 @@ def test_twinning(
     plot_spectra(cmp.twinned, "spectrum_harmonized", source="spectrum_harmonized")
 
     print(cmp.twinned[["laser_power_mW", "area", "area_harmonized"]])
-    ax = cmp.plot()
+    axes: Any = cmp.plot()  # two panels, although annotated as Axes
     plt.savefig("test_twinning_evaluation.png")
 
     # CWA18134 6.5(a): the corrected-points overlay must be drawn
     assert any(
-        "corrected" in str(line.get_label()).lower() for line in ax[0].get_lines()
+        "corrected" in str(line.get_label()).lower() for line in axes[0].get_lines()
     ), "missing CF-corrected overlay in the evaluation plot"
 
     # CWA18134 Formula 4: quality of harmonization per power pair + mean
