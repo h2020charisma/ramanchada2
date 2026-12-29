@@ -32,6 +32,7 @@ from ramanchada2.misc.utils.ramanshift_to_wavelength import (
     abs_nm_to_shift_cm_1,
     shift_cm_1_to_abs_nm,
 )
+from ramanchada2.protocols.calibration.xcalibration import exclude_reference_lines
 from ramanchada2.spectrum import Spectrum
 
 if TYPE_CHECKING:  # avoid any import cycle at module load
@@ -120,12 +121,25 @@ def neon_reference_cm1(laser_wl):
     return np.sort(abs_nm_to_shift_cm_1(lines_nm, laser_wl))
 
 
-def fit_neon_peaks(spe_ne_cal, laser_wl, find_kw=None, prominence_coeff=3):
+def fit_neon_peaks(
+    spe_ne_cal, laser_wl, find_kw=None, prominence_coeff=3, exclude_lines=None
+):
     """Pixel-resolution points: Gaussian fit of the neon peaks on the calibrated
     Raman-shift axis. Only candidate groups near a NIST neon line are fitted, and
     each reference line keeps its single best (highest) fitted peak - otherwise
-    noise bumps distort the resolution curve."""
+    noise bumps distort the resolution curve.
+
+    ``exclude_lines`` (optional list of Ne wavelengths in nm) removes those lines from
+    the result. Peaks are still assigned against the FULL NIST line list and the ones
+    assigned to an excluded line are dropped afterwards, so the peak of an excluded
+    line cannot be reassigned to a neighbouring line."""
     ref_cm1 = neon_reference_cm1(laser_wl)
+    excluded_cm1 = np.array([])
+    if exclude_lines is not None and len(exclude_lines) > 0:
+        full_nm = rc2const.NEON_WL[laser_wl]
+        kept_nm = exclude_reference_lines(full_nm, exclude_lines, "nm", laser_wl)
+        dropped_nm = np.array([k for k in full_nm if k not in kept_nm], dtype=float)
+        excluded_cm1 = abs_nm_to_shift_cm_1(dropped_nm, laser_wl)
     find_kw = dict(find_kw or DEFAULT_FIND_KW)
     find_kw["prominence"] = spe_ne_cal.y_noise_MAD() * prominence_coeff
     cand = spe_ne_cal.find_peak_multipeak(**find_kw)
@@ -167,6 +181,11 @@ def fit_neon_peaks(spe_ne_cal, laser_wl, find_kw=None, prominence_coeff=3):
     df_peaks = df_peaks.loc[
         (df_peaks["center"] - df_peaks["ref_line"]).abs() < NEON_MATCH_TOL_CM1
     ]
+    if len(excluded_cm1):
+        is_excluded = np.isclose(
+            df_peaks["ref_line"].values[:, None], excluded_cm1[None, :], rtol=0, atol=1e-6
+        ).any(axis=1)
+        df_peaks = df_peaks.loc[~is_excluded]
     df_peaks = (
         df_peaks.sort_values("height", ascending=False)
         .groupby("ref_line", as_index=False)
@@ -393,6 +412,7 @@ def resolution_from_calibration(
     e2529_offset: float = E2529_OFFSET,
     e2529_slope: float = E2529_SLOPE,
     title: str = "",
+    exclude_lines=None,
 ) -> ResolutionResult:
     """CWA 18133 sections 3 & 4 for one x-calibration and its neon (+ calcite).
 
@@ -400,6 +420,9 @@ def resolution_from_calibration(
     neon spectrum in ``neon_units``. The calibrated Raman-shift axis is obtained
     with ``calmodel.apply_calibration_x`` (x-calibration only). Pass ``spe_calcite``
     to add the ASTM E2529 spectral-resolution curve.
+
+    ``exclude_lines`` is an optional list of Ne wavelengths (nm) whose peaks are left
+    out of the pixel-resolution fit (see :func:`fit_neon_peaks`).
     """
     laser_wl = int(calmodel.laser_wl)
     notes: list[str] = [_SEAM_NOTE]
@@ -411,7 +434,9 @@ def resolution_from_calibration(
     spe_ne_cal = calmodel.apply_calibration_x(spe_neon, spe_units=neon_units).dropna()
 
     x_sped, sped = spectral_distribution(spe_ne_cal)
-    ne_peaks = fit_neon_peaks(spe_ne_cal, laser_wl, find_kw, prominence_coeff)
+    ne_peaks = fit_neon_peaks(
+        spe_ne_cal, laser_wl, find_kw, prominence_coeff, exclude_lines=exclude_lines
+    )
     pixel_res_curve, fit_lo, fit_hi = fit_pixel_resolution_curve(
         ne_peaks["center"].values, ne_peaks["fwhm"].values, curve_fit_degree
     )

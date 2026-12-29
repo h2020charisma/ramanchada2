@@ -1,4 +1,5 @@
 import logging
+import warnings
 from typing import Dict, Literal
 
 import numpy as np
@@ -15,6 +16,7 @@ from ramanchada2.protocols.calibration.interpolators import (
 )
 
 from ramanchada2.misc.utils import find_closest_pairs_idx
+from ramanchada2.misc.utils.ramanshift_to_wavelength import shift_cm_1_to_abs_nm
 
 from ramanchada2.misc.utils.matchsets import (
     match_peaks_optimized, match_peaks_monotonic,
@@ -25,6 +27,48 @@ from ramanchada2.spectrum import Spectrum
 from .calibration_component import CalibrationComponent
 
 logger = logging.getLogger(__name__)
+
+EXCLUDE_LINE_TOL_NM = 0.05
+
+
+def exclude_reference_lines(ref, exclude_lines, ref_units="nm", laser_wl=None):
+    """Return a copy of ``ref`` without the lines listed in ``exclude_lines``.
+
+    Args:
+        ref: reference lines ``{position: intensity}``; never modified.
+        exclude_lines: Ne line wavelengths in nm to leave out (absolute tolerance
+            0.05 nm), or ``None``/empty to keep everything (``ref`` is returned as is).
+        ref_units: ``"nm"`` or ``"cm-1"``, the units of the ``ref`` keys. For
+            ``"cm-1"`` the keys are converted to nm (needs ``laser_wl``) only for the
+            comparison; the returned keys keep their original values.
+        laser_wl: laser wavelength in nm, required when ``ref_units`` is ``"cm-1"``.
+
+    A requested line that matches nothing triggers a ``UserWarning``.
+    """
+    if exclude_lines is None or len(exclude_lines) == 0:
+        return ref
+    keys = np.array(list(ref.keys()), dtype=float)
+    if ref_units == "cm-1":
+        if laser_wl is None:
+            raise ValueError("laser_wl is required to exclude lines from a cm-1 reference")
+        keys_nm = shift_cm_1_to_abs_nm(keys, laser_wl)
+    else:
+        keys_nm = keys
+    drop = np.zeros(len(keys), dtype=bool)
+    unmatched = []
+    for line in exclude_lines:
+        hit = np.abs(keys_nm - float(line)) <= EXCLUDE_LINE_TOL_NM
+        if not hit.any():
+            unmatched.append(line)
+        drop |= hit
+    if unmatched:
+        warnings.warn(
+            f"exclude_lines {unmatched} (nm) matched no reference line "
+            f"(tolerance {EXCLUDE_LINE_TOL_NM} nm)",
+            UserWarning,
+            stacklevel=2,
+        )
+    return {k: v for (k, v), d in zip(ref.items(), drop) if not d}
 
 # Single source of truth for the peak-matching options offered across the calibration API.
 MatchMethod = Literal[
