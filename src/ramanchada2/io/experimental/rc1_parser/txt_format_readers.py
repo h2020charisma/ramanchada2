@@ -63,8 +63,9 @@ def readTXT(file, x_col=0, y_col=0, verbose=True):
         mono = np.array([np.all(c == c[0]) for c in s.T]) * 1.
         score *= mono
         x_col = np.argmax(score)
-        # y axis is the one with maximal std/mean
-        score = np.nan_to_num(data.std(0)/data.mean(0), nan=0)
+        # y axis is the one with maximal std/|mean|; the mean of a dark subtracted
+        # spectrum can be negative
+        score = np.nan_to_num(data.std(0)/np.abs(data.mean(0)), nan=0)
         # Do not choose x axis again for y
         score[x_col] = -1000
         y_col = np.argmax(score)
@@ -72,18 +73,19 @@ def readTXT(file, x_col=0, y_col=0, verbose=True):
         if startStop(lines)[0] > 0 and data.shape[1] > 2:
             logger.debug("Found more than 2 data columns in " +
                          os.path.basename(file) + ".")
-            header_line = lines[startStop(lines)[0]-1].strip('\n')
-            header_line = [s.casefold() for s in re.split(';|,|\t', header_line)]
-            # x axis is header line with "Shift"
-            indices = [i for i, s in enumerate(header_line) if 'shift' in s]
+            header_line = columnNames(lines[:start], data.shape[1])
+            # x axis is header line with "Shift", otherwise "Wavenumber"
+            indices = ([i for i, s in enumerate(header_line) if 'shift' in s]
+                       or [i for i, s in enumerate(header_line) if 'wavenumber' in s])
             if indices != []:
                 x_col = indices[0]
                 logger.debug("X data: assigning column labelled '" +
                              header_line[x_col] + "'.")
             else:
                 logger.debug("X data: assigning column # " + str(x_col) + ".")
-            # y axis is header line with "Subtracted"
-            indices = [i for i, s in enumerate(header_line) if 'subtracted' in s]
+            # y axis is header line with "Subtracted", otherwise "Processed"
+            indices = ([i for i, s in enumerate(header_line) if 'subtracted' in s]
+                       or [i for i, s in enumerate(header_line) if s.strip() == 'processed'])
             if indices != []:
                 y_col = indices[0]
                 logger.debug("Y data: assigning column labelled '" +
@@ -115,6 +117,26 @@ def readTXT(file, x_col=0, y_col=0, verbose=True):
         logger.debug("X data: using linspace from " + str(start_x) + " to " +
                      str(stop_x) + " 1/cm.")
     return x, y, ml
+
+
+def columnNames(lines, n_columns):
+    """Lower case column names from the lines above the data.
+
+    The names are not always directly above the first data line: some programs write
+    rows like ``0,784.94,-4.12,NA`` for unused pixels, which are not data lines.
+    """
+    def is_number(s):
+        try:
+            float(s)
+            return True
+        except ValueError:
+            return False
+
+    rows = [[s.casefold() for s in re.split(';|,|\t', line.strip('\n'))] for line in lines]
+    for row in reversed(rows):
+        if len(row) == n_columns and not any(is_number(s) for s in row):
+            return row
+    return rows[-1]
 
 
 def dataFromTxtLines(data_lines):
