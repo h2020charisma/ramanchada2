@@ -37,17 +37,18 @@
 | src/ramanchada2/io/simulated/vasp/vasp\_simulation\_dat.py                 |       19 |        0 |    100% |           |
 | src/ramanchada2/misc/\_\_init\_\_.py                                       |        0 |        0 |    100% |           |
 | src/ramanchada2/misc/base\_class.py                                        |       20 |       11 |     45% |3, 6, 12, 16, 20-26 |
-| src/ramanchada2/misc/constants.py                                          |       32 |        0 |    100% |           |
+| src/ramanchada2/misc/constants.py                                          |       33 |        0 |    100% |           |
 | src/ramanchada2/misc/exceptions.py                                         |        6 |        0 |    100% |           |
-| src/ramanchada2/misc/plottable.py                                          |       19 |        1 |     95% |        25 |
+| src/ramanchada2/misc/plot\_style.py                                        |       56 |        2 |     96% |   166-167 |
+| src/ramanchada2/misc/plottable.py                                          |       20 |        1 |     95% |        28 |
 | src/ramanchada2/misc/spectrum\_deco/\_\_init\_\_.py                        |        5 |        0 |    100% |           |
 | src/ramanchada2/misc/spectrum\_deco/dynamically\_added.py                  |        3 |        0 |    100% |           |
 | src/ramanchada2/misc/spectrum\_deco/spectrum\_constructor.py               |       21 |        1 |     95% |        23 |
 | src/ramanchada2/misc/spectrum\_deco/spectrum\_filter.py                    |       20 |        1 |     95% |        23 |
 | src/ramanchada2/misc/spectrum\_deco/spectrum\_method.py                    |       11 |        1 |     91% |        13 |
 | src/ramanchada2/misc/types/\_\_init\_\_.py                                 |        3 |        0 |    100% |           |
-| src/ramanchada2/misc/types/fit\_peaks\_result.py                           |      179 |       28 |     84% |90-93, 164, 174, 219-224, 250, 253-267 |
-| src/ramanchada2/misc/types/peak\_candidates.py                             |       90 |       28 |     69% |27, 34, 37, 47-48, 51-56, 64, 68, 72, 76, 80, 88, 94, 101, 104-105, 108, 115, 121-122, 125, 131, 134 |
+| src/ramanchada2/misc/types/fit\_peaks\_result.py                           |      184 |       28 |     85% |91-94, 165, 175, 228-233, 259, 262-276 |
+| src/ramanchada2/misc/types/peak\_candidates.py                             |       91 |       28 |     69% |28, 35, 38, 48-49, 52-57, 65, 69, 73, 77, 81, 89, 95, 102, 105-106, 109, 116, 122-123, 126, 132, 135 |
 | src/ramanchada2/misc/types/positive\_not\_multiple.py                      |        2 |        0 |    100% |           |
 | src/ramanchada2/misc/types/pydantic\_base\_model.py                        |       12 |        2 |     83% |    13, 23 |
 | src/ramanchada2/misc/types/spectrum/\_\_init\_\_.py                        |        2 |        0 |    100% |           |
@@ -64,17 +65,17 @@
 | src/ramanchada2/protocols/\_\_init\_\_.py                                  |        0 |        0 |    100% |           |
 | src/ramanchada2/protocols/calib\_ne\_si\_argmin2d\_iter\_gg.py             |       42 |       42 |      0% |     1-128 |
 | src/ramanchada2/protocols/calibration/\_\_init\_\_.py                      |        0 |        0 |    100% |           |
-| src/ramanchada2/protocols/calibration/calibration\_component.py            |       84 |       29 |     65% |18, 46, 59, 66-78, 82, 87, 90-99, 102, 115-140, 166-180 |
-| src/ramanchada2/protocols/calibration/calibration\_model.py                |      149 |       20 |     87% |134, 142, 172, 174, 237, 239, 312, 314, 316, 327-328, 348, 350, 380-383, 386-388 |
-| src/ramanchada2/protocols/calibration/interpolators.py                     |      263 |       68 |     74% |78, 94, 121-123, 128-130, 134-144, 147, 152-154, 158-166, 169, 177-186, 189, 278, 315-316, 320-322, 328-342, 345, 376, 387, 392, 396-409, 412, 428-444, 447, 481, 500, 510 |
-| src/ramanchada2/protocols/calibration/qmatch.py                            |      310 |      244 |     21% |13-15, 19, 23-32, 40-50, 58-73, 81-101, 141-149, 161, 169-170, 193, 195-202, 238-277, 295-370, 390-556 |
-| src/ramanchada2/protocols/calibration/resolution.py                        |      228 |       11 |     95% |100, 153, 175, 209, 261, 266, 270, 331, 335, 375, 433 |
+| src/ramanchada2/protocols/calibration/calibration\_component.py            |       86 |       23 |     73% |18, 46, 59, 66-78, 82, 87, 95, 105, 118-143, 169-183 |
+| src/ramanchada2/protocols/calibration/calibration\_model.py                |      151 |       22 |     85% |134, 142, 172, 174, 237, 239, 312, 314, 316, 327-328, 348, 350, 380-385, 388-390 |
+| src/ramanchada2/protocols/calibration/interpolators.py                     |      260 |       41 |     84% |94, 110, 137-139, 144-146, 156, 167-175, 178, 192, 281, 318-319, 323-325, 337, 368, 379, 384, 388-401, 404, 420-424, 427, 461, 480, 490 |
+| src/ramanchada2/protocols/calibration/qmatch.py                            |      306 |      152 |     50% |13-15, 19, 23-32, 58-73, 81-101, 141-149, 161, 169-170, 193, 195-202, 238-277, 295-370, 405-408, 436-461, 499-500 |
+| src/ramanchada2/protocols/calibration/resolution.py                        |      228 |       11 |     95% |102, 155, 177, 211, 263, 268, 272, 335, 339, 378, 433 |
 | src/ramanchada2/protocols/calibration/serialization.py                     |      355 |       23 |     94% |55, 139, 149, 163, 183, 191, 195, 197, 200, 206-207, 211, 216, 230-231, 253, 295-296, 299, 449, 496-497, 507 |
-| src/ramanchada2/protocols/calibration/xcalibration.py                      |      327 |       98 |     70% |53, 178, 181, 187-199, 202-215, 217, 222-291, 297, 306, 308, 311-312, 338-347, 355-357, 389, 406, 454, 504, 526-534, 539, 577-609, 632, 646-649, 688 |
-| src/ramanchada2/protocols/calibration/ycalibration.py                      |      215 |       21 |     90% |108, 112, 169-170, 174, 294-295, 297-299, 302, 305-324, 348, 367-368 |
+| src/ramanchada2/protocols/calibration/xcalibration.py                      |      345 |       68 |     80% |55, 180, 183, 189-201, 204-217, 219, 262-263, 304, 313, 315, 318-319, 345-354, 362-364, 396, 413, 461, 511, 533-541, 546, 584-616, 639, 653-656, 695 |
+| src/ramanchada2/protocols/calibration/ycalibration.py                      |      215 |       21 |     90% |109, 113, 169-170, 174, 294-295, 297-299, 302, 305-324, 348, 367-368 |
 | src/ramanchada2/protocols/metadata\_helper.py                              |       22 |       10 |     55% |3, 8, 11, 16, 21, 26, 29-32 |
 | src/ramanchada2/protocols/spectraframe.py                                  |       86 |       12 |     86% |50-51, 54-57, 75, 84-88, 94 |
-| src/ramanchada2/protocols/twinning.py                                      |      248 |        6 |     98% |196, 201, 278-279, 335, 436 |
+| src/ramanchada2/protocols/twinning.py                                      |      250 |        6 |     98% |196, 201, 278-279, 335, 436 |
 | src/ramanchada2/spectral\_components/\_\_init\_\_.py                       |        3 |        0 |    100% |           |
 | src/ramanchada2/spectral\_components/baseline/\_\_init\_\_.py              |        0 |        0 |    100% |           |
 | src/ramanchada2/spectral\_components/baseline/analytical.py                |        0 |        0 |    100% |           |
@@ -100,7 +101,7 @@
 | src/ramanchada2/spectrum/calc/\_\_init\_\_.py                              |        3 |        0 |    100% |           |
 | src/ramanchada2/spectrum/calc/central\_moments.py                          |       22 |        0 |    100% |           |
 | src/ramanchada2/spectrum/calibration/\_\_init\_\_.py                       |        3 |        0 |    100% |           |
-| src/ramanchada2/spectrum/calibration/by\_deltas.py                         |      188 |      147 |     22% |19-35, 38-47, 86-143, 155-173, 208-232, 256-276, 280-287, 291-295, 323-344, 356-362 |
+| src/ramanchada2/spectrum/calibration/by\_deltas.py                         |      189 |      147 |     22% |20-36, 39-48, 87-144, 156-174, 209-233, 257-277, 281-288, 292-296, 324-345, 357-363 |
 | src/ramanchada2/spectrum/calibration/change\_x\_units.py                   |       21 |        3 |     86% |26, 42, 59 |
 | src/ramanchada2/spectrum/calibration/normalize.py                          |       26 |        0 |    100% |           |
 | src/ramanchada2/spectrum/calibration/scale\_xaxis.py                       |       18 |        3 |     83% |     31-33 |
@@ -183,8 +184,9 @@
 | tests/spectrum/test\_normalize.py                                          |       20 |        0 |    100% |           |
 | tests/spectrum/test\_random\_generator\_seeds.py                           |       90 |        0 |    100% |           |
 | tests/test\_matching\_stress.py                                            |       47 |        1 |     98% |        30 |
+| tests/test\_plot\_style.py                                                 |      117 |        0 |    100% |           |
 | tests/test\_plotting.py                                                    |       83 |        0 |    100% |           |
-| **TOTAL**                                                                  | **8312** | **1870** | **78%** |           |
+| **TOTAL**                                                                  | **8511** | **1719** | **80%** |           |
 
 
 ## Setup coverage badge
