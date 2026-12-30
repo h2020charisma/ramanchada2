@@ -43,9 +43,12 @@ def is_unfitted_group(group) -> bool:
 
 
 def _maximum(component, params):
-    """x of the maximum of a skewed peak; there is no formula for it, so it is searched numerically."""
+    """x of the maximum (mode) of a skewed peak; there is no formula for it, so it is searched numerically."""
     prefix = component.prefix
     center = params[prefix + 'center'].value
+    skew = 'skew' if isinstance(component, SkewedVoigtModel) else 'gamma'
+    if params[prefix + skew].value == 0:
+        return center  # symmetric
     width = 3*abs(params[prefix + 'sigma'].value)
     if isinstance(component, SkewedVoigtModel):
         width += 3*abs(params[prefix + 'gamma'].value)

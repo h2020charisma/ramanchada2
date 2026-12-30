@@ -81,6 +81,23 @@ def test_maximum_of_the_skewed_profiles(profile):
     assert 0.4 < np.mean(stderrs)/np.std(found, ddof=1) < 2.5
 
 
+@pytest.mark.parametrize('profile, skew', [('Skewed Gaussian', 'gamma'), ('Skewed Voigt', 'skew')])
+def test_maximum_without_skew_is_the_center(profile, skew):
+    model, params = SKEWED[profile]
+    params = {**params, skew: 0}
+    x = np.arange(470, 570, 0.5)
+    y = model().eval(x=x, **params) + np.random.default_rng(0).normal(0, 5, x.size)
+    peak = model(prefix='p0_')
+    start = peak.make_params(**params)
+    start['p0_' + skew].set(vary=False)
+    res = FitPeaksResult([peak.fit(y, start, x=x)])
+    center = res[0].params['p0_center']
+    value, stderr = _maximum_with_stderr(res[0], res[0].components[0])
+    assert value == center.value
+    assert stderr == pytest.approx(center.stderr)
+    assert res.position_amplitude(threshold=0.5)[0][0] == center.value
+
+
 def test_threshold_applies_to_the_position(skewed):
     res = fit(skewed, 'Pearson4')
     stderr = res[0].params['p0_position'].stderr
