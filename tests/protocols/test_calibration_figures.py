@@ -170,7 +170,7 @@ def test_ycalibration_plot(ycal):
     axes = ycal.plot()
     assert len(axes) == 3
     labels = axes[0].get_legend_handles_labels()[1]
-    assert labels == ["certified (NIST785_SRM2241)", "measured", "fit, polynomial degree 5"]
+    assert labels == ["certified (SRM2241)", "measured", "fit, polynomial degree 5"]
     x, y = line_data(axes[2], "certified / fit")
     assert y[np.argmin(np.abs(x - 1000))] == pytest.approx(1, abs=0.01)
 

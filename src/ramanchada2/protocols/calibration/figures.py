@@ -319,7 +319,8 @@ def intensity_standard(component):
 def plot_intensity_standard(component, ax, ax_deviation=None):
     """Certified curve, measured standard and fit on one axis; measured - fit in ``ax_deviation``."""
     x, y, fit, certified = intensity_standard(component)
-    ax.plot(x, certified / certified.max(), "--", color=CURVE, linewidth=1.2, label=f"certified ({component.ref.id})")
+    name = component.ref.id.split("_", 1)[-1]  # without the laser, e.g. SRM2241
+    ax.plot(x, certified / certified.max(), "--", color=CURVE, linewidth=1.2, label=f"certified ({name})")
     if y is not None:
         ax.plot(x, y, color=MEASURED, linewidth=0.8, alpha=0.7, label="measured")
     text = "no fit, the measured spectrum is interpolated"
