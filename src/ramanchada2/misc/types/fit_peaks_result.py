@@ -6,6 +6,7 @@ import numpy as np
 import pandas as pd
 from lmfit.minimizer import MinimizerResult
 from lmfit.model import Model, ModelResult, Parameters
+from scipy.optimize import minimize_scalar
 
 from ..plottable import Plottable
 from .peak_candidates import ListPeakCandidateMultiModel
@@ -40,6 +41,50 @@ def is_unfitted_group(group) -> bool:
     return len(group.params) == 0
 
 
+# lmfit functions of the skewed profiles without a `position` parameter, and their skew parameter.
+# By name of the function: a component restored by `loads` is a plain Model, not e.g. a SkewedVoigtModel.
+_SKEW_PARAMETER = {'skewed_gaussian': 'gamma', 'skewed_voigt': 'skew'}
+
+
+def _maximum(component, params):
+    """x of the maximum (mode) of a skewed peak; there is no formula for it, so it is searched numerically."""
+    prefix = component.prefix
+    center = params[prefix + 'center'].value
+    func_name = component.func.__name__
+    if params[prefix + _SKEW_PARAMETER[func_name]].value == 0:
+        return center  # symmetric
+    width = 3*abs(params[prefix + 'sigma'].value)
+    if func_name == 'skewed_voigt':
+        width += 3*abs(params[prefix + 'gamma'].value)
+    x = np.linspace(center - width, center + width, 601)
+    best = x[np.argmax(component.eval(params, x=x))]
+    step = x[1] - x[0]
+    # relative to `best`: the tolerance of the search is relative to the size of its variable
+    res = minimize_scalar(lambda dx: -component.eval(params, x=np.array([best + dx]))[0],
+                          bounds=(-step, step), method='bounded', options=dict(xatol=1e-6*step))
+    return best + res.x
+
+
+def _maximum_with_stderr(group, component):
+    """`_maximum` and its standard error, propagated from the covariance of the fit (None without it)."""
+    value = _maximum(component, group.params)
+    covar = getattr(group, 'covar', None)
+    if covar is None:
+        return value, None
+    grad = np.zeros(len(group.var_names))
+    for i, name in enumerate(group.var_names):
+        delta = 0.1*np.sqrt(covar[i, i])
+        if not name.startswith(component.prefix) or not delta > 0:
+            continue
+        shifted = []
+        for sign in (1, -1):
+            params = group.params.copy()
+            params[name].set(value=group.params[name].value + sign*delta, min=-np.inf, max=np.inf)
+            shifted.append(_maximum(component, params))
+        grad[i] = (shifted[0] - shifted[1])/(2*delta)
+    return value, float(np.sqrt(grad @ covar @ grad))
+
+
 class FitPeaksResult(UserList, Plottable):
     def valuesdict(self):
         ret = dict()
@@ -65,7 +110,10 @@ class FitPeaksResult(UserList, Plottable):
             if is_unfitted_group(group):
                 bounds.append((np.nan, np.nan))
                 continue
-            pos = np.array([v for k, v in group.values.items() if k.endswith('center')])
+            # around the peak maximum: `position` of Pearson4, `center` of the other profiles
+            values = group.values
+            pos = np.array([values.get(k[:-len('center')] + 'position', v)
+                            for k, v in values.items() if k.endswith('center')])
             sig = np.array([v for k, v in group.values.items() if k.endswith('fwhm')])
             sig /= 2.35
             sig *= n_sigma
@@ -82,6 +130,34 @@ class FitPeaksResult(UserList, Plottable):
             if k.endswith('center')
             if hasattr(v, 'stderr') and v.stderr is not None and v.stderr < threshold
         ]).reshape(-1, 2).T
+
+    def position_amplitude(self, threshold):
+        """Positions of the peak maxima and amplitudes, for peaks with position stderr below ``threshold``.
+
+        The maximum of a skewed peak is not at its ``center`` (see `center_amplitude`). Pearson4
+        reports it as ``position``; for Skewed Gaussian and Skewed Voigt it is calculated from the
+        fitted peak. The other profiles are symmetric, their maximum is the ``center``.
+
+        ``threshold=None`` gives all peaks, also those without stderr, in the order of the rows of
+        `to_dataframe_peaks`.
+        """
+        ret = list()
+        for group in self:
+            # of the model: unfitted groups and results restored by `loads` have no group.components
+            components = {c.prefix: c for c in group.model.components}
+            for k in group.params:
+                if not k.endswith('center'):
+                    continue
+                prefix = k[:-len('center')]
+                component = components[prefix]
+                if component.func.__name__ in _SKEW_PARAMETER:
+                    value, stderr = _maximum_with_stderr(group, component)
+                else:
+                    par = group.params.get(prefix + 'position', group.params[k])
+                    value, stderr = par.value, par.stderr
+                if threshold is None or (stderr is not None and stderr < threshold):
+                    ret.append((value, group.params[prefix + 'amplitude'].value))
+        return np.array(ret).reshape(-1, 2).T
 
     @property
     def centers_err(self):
