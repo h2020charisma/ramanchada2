@@ -5,6 +5,7 @@ from typing import Dict, Literal
 import numpy as np
 import pandas as pd
 from scipy.stats import median_abs_deviation
+from ramanchada2.misc import constants as rc2const
 from ramanchada2.misc.plot_style import COLORS, stem, unit_label
 from ramanchada2.protocols.calibration import qmatch
 from ramanchada2.protocols.calibration.interpolators import (
@@ -219,6 +220,32 @@ class XCalibrationComponent(CalibrationComponent):
         else:
             return new_spe
 
+    def _reference_intensities(self):
+        """Intensities of the reference lines for the plot; the matching uses ``ref`` as it is.
+
+        ``NEON_WL`` has 1 for all lines, the tabulated relative intensities are shown instead.
+        """
+        values = np.array(list(self.ref.values()), dtype=float)
+        if np.ptp(values) > 0:
+            return values
+        lines = np.array(list(self.ref.keys()), dtype=float)
+        if self.ref_units == "cm-1":
+            lines = shift_cm_1_to_abs_nm(lines, self.laser_wl)
+        table = np.array(list(rc2const.NEON_INTENSITY.items()), dtype=float)
+        distance = np.abs(lines[:, None] - table[None, :, 0])
+        if (distance.min(axis=1) > EXCLUDE_LINE_TOL_NM).any():  # not (only) Ne lines of the table
+            return values
+        return table[distance.argmin(axis=1), 1]
+
+    def _match_status(self, column, positions):
+        """"matched", "rejected" (as an outlier) or "unmatched" for each of the positions."""
+        status = np.full(len(positions), "unmatched", dtype=object)
+        pairs = self.matched_peaks
+        inlier = pairs["inlier_mask"] if "inlier_mask" in pairs.columns else [True]*len(pairs)
+        for position, ok in zip(pairs[column], inlier):
+            status[np.argmin(np.abs(positions - position))] = "matched" if ok else "rejected"
+        return status
+
     def _plot(self, ax, **kwargs):
         ref_keys = np.array(list(self.ref.keys()))
         spe_keys = np.array(list(self.spe_pos_dict.keys()))
@@ -238,19 +265,27 @@ class XCalibrationComponent(CalibrationComponent):
             ref_plot_x = ref_keys
             spe_plot_x = spe_keys
 
-        # Normalize y-values to [0, 1] for each dataset
-        ref_vals = np.array(list(self.ref.values()))
-        spe_vals = np.array(list(self.spe_pos_dict.values()))
-
-        ref_range = ref_vals.max() - ref_vals.min()
-        ref_norm_y = (ref_vals - ref_vals.min()) / ref_range if ref_range > 0 else ref_vals
-        spe_range = spe_vals.max() - spe_vals.min()
-        spe_norm_y = (spe_vals - spe_vals.min()) / spe_range if spe_range > 0 else spe_vals
+        # relative to the strongest peak of each dataset
+        ref_norm_y = self._reference_intensities()
+        ref_norm_y = ref_norm_y / ref_norm_y.max()
+        spe_norm_y = np.array(list(self.spe_pos_dict.values()), dtype=float)
+        spe_norm_y = spe_norm_y / spe_norm_y.max()
 
         # measured peaks up, reference lines down
         unit = "pixel" if pixel_case else unit_label(self.ref_units)
-        stem(ax, spe_plot_x, spe_norm_y, color=COLORS["measured"])
-        stem(ax, ref_plot_x, -ref_norm_y, color=COLORS["fit"])
+        has_pairs = getattr(self, "matched_peaks", None) is not None and {
+            "spe", "reference"} <= set(self.matched_peaks.columns)
+        markers = dict(unmatched=dict(faint=True), rejected=dict(marker="x"), matched=dict())
+        for column, keys, x, y, color in (
+                ("spe", spe_keys, spe_plot_x, spe_norm_y, COLORS["measured"]),
+                ("reference", ref_keys, ref_plot_x, -ref_norm_y, COLORS["fit"])):
+            status = self._match_status(column, keys) if has_pairs else np.full(len(keys), "matched")
+            for name, style in markers.items():
+                if (status == name).any():
+                    stem(ax, x[status == name], y[status == name], color=color, **style)
+        if has_pairs:
+            ax.text(0.98, 0.98, "● matched   × rejected as outlier   ○ not matched", transform=ax.transAxes,
+                    va="top", ha="right", fontsize=8, color=COLORS["neutral"])
         ax.axhline(y=0, color=COLORS["reference"], linewidth=0.8)
         ax.set_xlabel("Normalized position" if pixel_case else f"Position / {unit}")
         ax.set_ylabel("Normalized intensity")

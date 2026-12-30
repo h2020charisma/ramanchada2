@@ -167,9 +167,14 @@ def _keep_tick_style(ax):
         pass
 
 
-def stem(ax, x, y, color, label=None):
-    """Stem plot with thin lines in one color and without its own base line."""
+def stem(ax, x, y, color, label=None, marker="o", faint=False):
+    """Stem plot with thin lines in one color and without its own base line.
+
+    ``faint`` draws lighter stems and hollow markers.
+    """
     container = ax.stem(x, y, basefmt=" ", label=label)
-    container.stemlines.set(color=color, linewidth=1.2)
-    container.markerline.set(color=color, markersize=4)
+    container.stemlines.set(color=color, linewidth=1.2, alpha=0.4 if faint else 1)
+    container.markerline.set(color=color, markersize=4, marker=marker)
+    if faint:
+        container.markerline.set(markerfacecolor="white", markeredgewidth=0.8)
     return container

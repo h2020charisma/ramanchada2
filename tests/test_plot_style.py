@@ -7,8 +7,10 @@ matplotlib.use("Agg")
 
 import matplotlib.pyplot as plt  # noqa: E402
 import numpy as np  # noqa: E402
+import pandas as pd  # noqa: E402
 import pytest  # noqa: E402
 
+from ramanchada2.misc import constants as rc2const  # noqa: E402
 from ramanchada2.misc import plot_style  # noqa: E402
 from ramanchada2.misc.plot_style import COLORS, PALETTE  # noqa: E402
 from ramanchada2.protocols.calibration.interpolators import (  # noqa: E402
@@ -112,6 +114,50 @@ def test_neon_plot_names_the_peaks_once(spe):
     assert [t.get_text() for t in ax.texts] == [
         "Neon peaks (measured), 539.0–639.0 nm", "Reference peaks, 540.0–640.0 nm"]
     assert ax.get_xlabel() == "Position / nm"
+
+
+def stems(ax):
+    """{(marker, is hollow, is reference): {position: height}}"""
+    ret = {}
+    for line in ax.lines:
+        x, y = line.get_data()
+        if line.get_marker() in ("o", "x"):
+            key = line.get_marker(), line.get_markerfacecolor() == "white", y[0] < 0
+            ret.setdefault(key, {}).update(zip(x, y))
+    return ret
+
+
+def test_neon_plot_has_the_intensities_and_the_match_status(spe):
+    ref = {line: 1. for line in (585.24878, 603., 614.30627, 640.2248)}
+    ref[602.99968] = ref.pop(603.)
+    component = XCalibrationComponent(532, spe, ref, spe_units="nm")
+    component.spe_pos_dict = {584.: 50., 602.: 5., 613.: 20., 620.: 10.}
+    component.matched_peaks = pd.DataFrame(dict(
+        spe=[584., 602., 613.], reference=[585.24878, 602.99968, 614.30627], inlier_mask=[True, False, True]))
+    drawn = stems(component.plot()[0])
+    # measured: relative to the strongest, the weakest is not at 0
+    assert drawn["o", False, False] == pytest.approx({584.: 1, 613.: 0.4})
+    assert drawn["x", False, False] == pytest.approx({602.: 0.1})
+    assert drawn["o", True, False] == pytest.approx({620.: 0.2})
+    # reference: 200, 100, 100, 200 of the table
+    assert drawn["o", False, True] == pytest.approx({585.24878: -1, 614.30627: -0.5})
+    assert drawn["x", False, True] == pytest.approx({602.99968: -0.5})
+    assert drawn["o", True, True] == pytest.approx({640.2248: -1})
+    # the matching still gets equal intensities
+    assert set(component.ref.values()) == {1.}
+
+
+@pytest.mark.parametrize("wl", list(rc2const.NEON_WL))
+def test_all_neon_reference_lines_have_an_intensity(spe, wl):
+    assert set(rc2const.NEON_WL[wl].values()) == {1.}
+    component = XCalibrationComponent(wl, spe, rc2const.NEON_WL[wl], spe_units="nm")
+    assert list(component._reference_intensities()) == [rc2const.NEON_INTENSITY[k] for k in rc2const.NEON_WL[wl]]
+
+
+def test_given_reference_intensities_are_kept(spe):
+    assert list(neon_component(spe)._reference_intensities()) == [1, 5, 3]
+    other = XCalibrationComponent(532, spe, {281.26: 1, 1085.91: 1}, ref_units="cm-1", spe_units="cm-1")
+    assert list(other._reference_intensities()) == [1, 1]
 
 
 def test_certificate_labels():
