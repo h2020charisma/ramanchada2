@@ -4,7 +4,8 @@ from lmfit.models import Pearson4Model, SkewedGaussianModel, SkewedVoigtModel
 
 import ramanchada2 as rc2
 from ramanchada2.misc.types.fit_peaks_result import (FitPeaksResult,
-                                                     _maximum_with_stderr)
+                                                     _maximum_with_stderr,
+                                                     make_unfitted_group)
 from ramanchada2.misc.types.peak_candidates import ListPeakCandidateMultiModel
 from ramanchada2.protocols.calibration.xcalibration import fit_peaks
 
@@ -96,6 +97,21 @@ def test_maximum_without_skew_is_the_center(profile, skew):
     assert value == center.value
     assert stderr == pytest.approx(center.stderr)
     assert res.position_amplitude(threshold=0.5)[0][0] == center.value
+
+
+@pytest.mark.parametrize('model, params', [
+    *SKEWED.values(), (Pearson4Model, dict(amplitude=10000, center=CENTER, sigma=8, expon=2.5, skew=-2))])
+def test_position_amplitude_of_unfitted_and_restored_results(model, params):
+    x = np.arange(470, 570, 0.5)
+    peak = model(prefix='p0_')
+    start = peak.make_params(**params)
+    group = peak.fit(peak.eval(start, x=x) + np.random.default_rng(0).normal(0, 5, x.size), start, x=x)
+    expected = FitPeaksResult([group]).position_amplitude(threshold=0.5)
+    assert expected.shape == (2, 1)
+    with_unfitted = FitPeaksResult([make_unfitted_group(), group])
+    np.testing.assert_array_equal(with_unfitted.position_amplitude(threshold=0.5), expected)
+    restored = FitPeaksResult.loads(with_unfitted.dumps())
+    np.testing.assert_allclose(restored.position_amplitude(threshold=0.5), expected, rtol=1e-6)
 
 
 def test_threshold_applies_to_the_position(skewed):

@@ -405,15 +405,11 @@ class LazerZeroingComponent(CalibrationComponent):
         if df.empty:
             raise Exception("No peaks found")
         else:
+            # the peak maximum, for any profile; same order as the rows of df
+            positions, _ = self.fit_res.position_amplitude(threshold=None)
+            positions = dict(zip(df.index, positions))
             df = df.sort_values(by="height", ascending=False)
-            if "position" in df.columns:
-                zero_peak_nm = df.iloc[0]["position"]
-            elif "center" in df.columns:
-                zero_peak_nm = df.iloc[0]["center"]
-            else:
-                raise ValueError(
-                    f"Peak fit results have neither 'position' nor 'center' column: {list(df.columns)}"
-                )
+            zero_peak_nm = positions[df.index[0]]
             # https://www.elodiz.com/calibration-and-validation-of-raman-instruments/
             zero_peak_cm1 = self.zero_nm_to_shift_cm_1(
                 zero_peak_nm, zero_peak_nm, list(self.ref.keys())[0]
