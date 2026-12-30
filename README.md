@@ -37,7 +37,7 @@
 | src/ramanchada2/io/simulated/vasp/vasp\_simulation\_dat.py                 |       19 |        0 |    100% |           |
 | src/ramanchada2/misc/\_\_init\_\_.py                                       |        0 |        0 |    100% |           |
 | src/ramanchada2/misc/base\_class.py                                        |       20 |       11 |     45% |3, 6, 12, 16, 20-26 |
-| src/ramanchada2/misc/constants.py                                          |       33 |        0 |    100% |           |
+| src/ramanchada2/misc/constants.py                                          |       34 |        0 |    100% |           |
 | src/ramanchada2/misc/exceptions.py                                         |        6 |        0 |    100% |           |
 | src/ramanchada2/misc/plot\_style.py                                        |       56 |        2 |     96% |   166-167 |
 | src/ramanchada2/misc/plottable.py                                          |       20 |        1 |     95% |        28 |
@@ -152,6 +152,7 @@
 | tests/io/simulated/crystal/test\_discrete\_lines\_out.py                   |        5 |        0 |    100% |           |
 | tests/io/simulated/vasp/test\_vasp\_simulation\_dat.py                     |        7 |        0 |    100% |           |
 | tests/misc/test\_argmin2d\_align.py                                        |       12 |        0 |    100% |           |
+| tests/misc/test\_constants.py                                              |        7 |        0 |    100% |           |
 | tests/peak/pearson4\_test.py                                               |       50 |        0 |    100% |           |
 | tests/peak/test\_center\_amplitude.py                                      |      100 |        0 |    100% |           |
 | tests/peak/test\_find\_peaks.py                                            |        5 |        0 |    100% |           |
@@ -186,7 +187,7 @@
 | tests/test\_matching\_stress.py                                            |       47 |        1 |     98% |        30 |
 | tests/test\_plot\_style.py                                                 |      117 |        0 |    100% |           |
 | tests/test\_plotting.py                                                    |       83 |        0 |    100% |           |
-| **TOTAL**                                                                  | **8511** | **1719** | **80%** |           |
+| **TOTAL**                                                                  | **8519** | **1719** | **80%** |           |
 
 
 ## Setup coverage badge
