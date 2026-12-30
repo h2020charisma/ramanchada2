@@ -488,19 +488,11 @@ class TwinningComponent(Plottable):
             )  # closest peak to 144
             df_sorted = df.sort_values(by="sorted")
 
-            # we get actual y value, not height or amplitude
-            index_left = np.searchsorted(
-                spe.x, df_sorted["center"].iloc[0], side="left", sorter=None
-            )
-            index_right = np.searchsorted(
-                spe.x, df_sorted["center"].iloc[0], side="right", sorter=None
-            )
-            if index_right == index_left:
-                peak_intensity = spe.y[index_left]
-                peak_position = spe.x[index_left]
-            else:
-                peak_intensity = (spe.y[index_right] + spe.y[index_left]) / 2.0
-                peak_position = (spe.x[index_right] + spe.x[index_left]) / 2
+            # the measured intensity at the position of the band, not height or amplitude of the fit
+            peak_position = float(df_sorted["center"].iloc[0])
+            if not spe.x[0] <= peak_position <= spe.x[-1]:
+                raise ValueError("The fitted band is outside the range")
+            peak_intensity = float(np.interp(peak_position, spe.x, spe.y))
 
             # _label = "intensity = {:.3f} {} ={:.3f} amplitude={:.3f} center={:.1f}".format(
             #    intensity_val,peak_intensity,df_sorted.iloc[0][peak_intensity],

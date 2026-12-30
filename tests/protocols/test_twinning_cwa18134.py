@@ -59,8 +59,8 @@ def component(twinned, reference, **kwargs):
 
 @pytest.fixture(scope="module")
 def twinning():
-    """Twinned instrument with half the response, half the laser power, twice the time."""
-    cmp = component(frame("T", 0.5, 25, time_ms=2000.0, seed=1), frame("R", 1, 50))
+    """Twinned instrument with half the response, half the laser power, twice the time, other sampling."""
+    cmp = component(frame("T", 0.5, 25, time_ms=2000.0, step=2.0, seed=1), frame("R", 1, 50))
     cmp.derive_model()
     cmp.quality_factor(qhi_min=0.9)
     return cmp
@@ -255,3 +255,14 @@ def test_instrument_name():
 def test_equation():
     assert equation(-436.2, 3119.1) == "y = 3119·LP − 436"
     assert equation(0.5, 1.234e6) == "y = 1.23·10$^{6}$·LP + 0.5"
+
+
+@pytest.mark.parametrize("offset", [0.0, 0.7, 1.6])
+def test_band_intensity_does_not_depend_on_the_position_of_the_points(offset):
+    """The intensity of the next point is up to 8 % lower with 2 cm-1 per point."""
+    x = np.arange(60 + offset, 400, 2.0)
+    spe = Spectrum(x=x, y=1000 * np.exp(-0.5 * ((x - 144) / 5) ** 2) + np.random.default_rng(1).normal(0, 1, len(x)))
+    cmp = component(frame("T", 0.5, 25), frame("R", 1, 50))
+    intensity, position, _ = cmp.fit_reference_band(spe)
+    assert position == pytest.approx(144, abs=0.1)
+    assert intensity == pytest.approx(1000, rel=0.025)
