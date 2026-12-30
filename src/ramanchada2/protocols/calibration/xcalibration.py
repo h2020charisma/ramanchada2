@@ -642,7 +642,7 @@ def fit_peaks(spe_to_process, find_kw, fit_peaks_kw, profile="Gaussian", should_
         bound_centers_to_group=True
     )
     if should_fit:
-        pos, amp = fit_res.center_amplitude(threshold=center_err_threshold)
+        pos, amp = fit_res.position_amplitude(threshold=center_err_threshold)
         if len(pos) == 0:
             # noisy spectrum / non-converged fit: no center passed the stderr threshold.
             # Fall back to the candidate positions (same as should_fit=False) so the

@@ -22,9 +22,9 @@ def fit(spe, profile):
     return spe.fit_peak_multimodel(profile=profile, candidates=ListPeakCandidateMultiModel(root=[group]))
 
 
-def test_pearson4_gives_the_peak_maximum(skewed):
+def test_position_amplitude_gives_the_peak_maximum(skewed):
     res = fit(skewed, 'Pearson4')
-    pos, amp = res.center_amplitude(threshold=0.5)
+    pos, amp = res.position_amplitude(threshold=0.5)
     params = res[0].params
     assert len(pos) == 1
     assert pos[0] == params['p0_position'].value
@@ -34,10 +34,16 @@ def test_pearson4_gives_the_peak_maximum(skewed):
     assert params['p0_center'].value == pytest.approx(CENTER, abs=0.1)
 
 
+def test_center_amplitude_gives_the_center(skewed):
+    res = fit(skewed, 'Pearson4')
+    pos, _ = res.center_amplitude(threshold=0.5)
+    assert list(pos) == [res[0].params['p0_center'].value]
+
+
 @pytest.mark.parametrize('profile', ['Gaussian', 'Lorentzian', 'Voigt'])
 def test_other_profiles_give_the_center(skewed, profile):
     res = fit(skewed, profile)
-    pos, _ = res.center_amplitude(threshold=10)
+    pos, _ = res.position_amplitude(threshold=10)
     assert 'p0_position' not in res[0].params
     assert pos[0] == res[0].params['p0_center'].value
 
@@ -45,8 +51,8 @@ def test_other_profiles_give_the_center(skewed, profile):
 def test_threshold_applies_to_the_position(skewed):
     res = fit(skewed, 'Pearson4')
     stderr = res[0].params['p0_position'].stderr
-    assert res.center_amplitude(threshold=stderr*1.01).shape == (2, 1)
-    assert res.center_amplitude(threshold=stderr*0.99).shape == (2, 0)
+    assert res.position_amplitude(threshold=stderr*1.01).shape == (2, 1)
+    assert res.position_amplitude(threshold=stderr*0.99).shape == (2, 0)
 
 
 def test_boundaries_are_around_the_peak_maximum(skewed):

@@ -76,11 +76,21 @@ class FitPeaksResult(UserList, Plottable):
         return bounds
 
     def center_amplitude(self, threshold):
-        """Peak positions and amplitudes, for peaks with position stderr below ``threshold``.
+        # reshape keeps the result unpackable as ``pos, amp = ...`` even when no peak
+        # passes the stderr threshold (a bare .T on an empty list has shape (0,))
+        return np.array([
+            (v.value, peak.params[k[:-6] + 'amplitude'].value)
+            for peak in self
+            for k, v in peak.params.items()
+            if k.endswith('center')
+            if hasattr(v, 'stderr') and v.stderr is not None and v.stderr < threshold
+        ]).reshape(-1, 2).T
 
-        The position is that of the peak maximum. Pearson4 reports it as ``position``;
-        its ``center`` is only a parameter of the formula and is away from the maximum
-        if the peak is skewed. The other profiles have no ``position``, ``center`` is used.
+    def position_amplitude(self, threshold):
+        """Positions of the peak maxima and amplitudes, for peaks with position stderr below ``threshold``.
+
+        The maximum of a skewed Pearson4 peak is its ``position``, not its ``center`` (see
+        `center_amplitude`). The other profiles have no ``position``, their ``center`` is used.
         """
         ret = list()
         for group in self:
@@ -91,8 +101,6 @@ class FitPeaksResult(UserList, Plottable):
                 pos = group.params.get(prefix + 'position', group.params[k])
                 if pos.stderr is not None and pos.stderr < threshold:
                     ret.append((pos.value, group.params[prefix + 'amplitude'].value))
-        # reshape keeps the result unpackable as ``pos, amp = ...`` even when no peak
-        # passes the stderr threshold (a bare .T on an empty list has shape (0,))
         return np.array(ret).reshape(-1, 2).T
 
     @property
