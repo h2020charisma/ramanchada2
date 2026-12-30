@@ -6,6 +6,8 @@ import numpy as np
 import pandas as pd
 from lmfit.minimizer import MinimizerResult
 from lmfit.model import Model, ModelResult, Parameters
+from lmfit.models import SkewedGaussianModel, SkewedVoigtModel
+from scipy.optimize import minimize_scalar
 
 from ..plottable import Plottable
 from .peak_candidates import ListPeakCandidateMultiModel
@@ -38,6 +40,42 @@ def make_unfitted_group() -> ModelResult:
 def is_unfitted_group(group) -> bool:
     """True for a placeholder created by `make_unfitted_group` (also after dumps/loads)."""
     return len(group.params) == 0
+
+
+def _maximum(component, params):
+    """x of the maximum of a skewed peak; there is no formula for it, so it is searched numerically."""
+    prefix = component.prefix
+    center = params[prefix + 'center'].value
+    width = 3*abs(params[prefix + 'sigma'].value)
+    if isinstance(component, SkewedVoigtModel):
+        width += 3*abs(params[prefix + 'gamma'].value)
+    x = np.linspace(center - width, center + width, 601)
+    best = x[np.argmax(component.eval(params, x=x))]
+    step = x[1] - x[0]
+    # relative to `best`: the tolerance of the search is relative to the size of its variable
+    res = minimize_scalar(lambda dx: -component.eval(params, x=np.array([best + dx]))[0],
+                          bounds=(-step, step), method='bounded', options=dict(xatol=1e-6*step))
+    return best + res.x
+
+
+def _maximum_with_stderr(group, component):
+    """`_maximum` and its standard error, propagated from the covariance of the fit (None without it)."""
+    value = _maximum(component, group.params)
+    covar = getattr(group, 'covar', None)
+    if covar is None:
+        return value, None
+    grad = np.zeros(len(group.var_names))
+    for i, name in enumerate(group.var_names):
+        delta = 0.1*np.sqrt(covar[i, i])
+        if not name.startswith(component.prefix) or not delta > 0:
+            continue
+        shifted = []
+        for sign in (1, -1):
+            params = group.params.copy()
+            params[name].set(value=group.params[name].value + sign*delta, min=-np.inf, max=np.inf)
+            shifted.append(_maximum(component, params))
+        grad[i] = (shifted[0] - shifted[1])/(2*delta)
+    return value, float(np.sqrt(grad @ covar @ grad))
 
 
 class FitPeaksResult(UserList, Plottable):
@@ -89,18 +127,25 @@ class FitPeaksResult(UserList, Plottable):
     def position_amplitude(self, threshold):
         """Positions of the peak maxima and amplitudes, for peaks with position stderr below ``threshold``.
 
-        The maximum of a skewed Pearson4 peak is its ``position``, not its ``center`` (see
-        `center_amplitude`). The other profiles have no ``position``, their ``center`` is used.
+        The maximum of a skewed peak is not at its ``center`` (see `center_amplitude`). Pearson4
+        reports it as ``position``; for Skewed Gaussian and Skewed Voigt it is calculated from the
+        fitted peak. The other profiles are symmetric, their maximum is the ``center``.
         """
         ret = list()
         for group in self:
+            components = {c.prefix: c for c in group.components}
             for k in group.params:
                 if not k.endswith('center'):
                     continue
                 prefix = k[:-len('center')]
-                pos = group.params.get(prefix + 'position', group.params[k])
-                if pos.stderr is not None and pos.stderr < threshold:
-                    ret.append((pos.value, group.params[prefix + 'amplitude'].value))
+                component = components.get(prefix)
+                if isinstance(component, (SkewedGaussianModel, SkewedVoigtModel)):
+                    value, stderr = _maximum_with_stderr(group, component)
+                else:
+                    par = group.params.get(prefix + 'position', group.params[k])
+                    value, stderr = par.value, par.stderr
+                if stderr is not None and stderr < threshold:
+                    ret.append((value, group.params[prefix + 'amplitude'].value))
         return np.array(ret).reshape(-1, 2).T
 
     @property

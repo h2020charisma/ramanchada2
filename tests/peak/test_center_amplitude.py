@@ -1,8 +1,10 @@
 import numpy as np
 import pytest
-from lmfit.models import Pearson4Model
+from lmfit.models import Pearson4Model, SkewedGaussianModel, SkewedVoigtModel
 
 import ramanchada2 as rc2
+from ramanchada2.misc.types.fit_peaks_result import (FitPeaksResult,
+                                                     _maximum_with_stderr)
 from ramanchada2.misc.types.peak_candidates import ListPeakCandidateMultiModel
 from ramanchada2.protocols.calibration.xcalibration import fit_peaks
 
@@ -46,6 +48,37 @@ def test_other_profiles_give_the_center(skewed, profile):
     pos, _ = res.position_amplitude(threshold=10)
     assert 'p0_position' not in res[0].params
     assert pos[0] == res[0].params['p0_center'].value
+
+
+SKEWED = {
+    'Skewed Gaussian': (SkewedGaussianModel, dict(amplitude=10000, center=CENTER, sigma=6, gamma=2)),
+    'Skewed Voigt': (SkewedVoigtModel, dict(amplitude=10000, center=CENTER, sigma=3, gamma=2, skew=1)),
+}
+
+
+@pytest.mark.parametrize('profile', SKEWED)
+def test_maximum_of_the_skewed_profiles(profile):
+    model, params = SKEWED[profile]
+    x = np.arange(470, 570, 0.5)
+    y = model().eval(x=x, **params)
+    fine = np.arange(500, 540, 1e-4)
+    maximum = fine[np.argmax(model().eval(x=fine, **params))]
+    assert maximum - CENTER > 1
+
+    rng = np.random.default_rng(0)
+    found, stderrs = [], []
+    for _ in range(12):
+        # fitted by lmfit directly: the test is about the maximum, not about the initial guess
+        peak = model(prefix='p0_')
+        start = peak.make_params(**{k: v if k == 'center' else 1.1*v for k, v in params.items()})
+        res = FitPeaksResult([peak.fit(y + rng.normal(0, 5, x.size), start, x=x)])
+        pos, amp = res.position_amplitude(threshold=0.5)
+        assert amp[0] == res[0].params['p0_amplitude'].value
+        found.append(pos[0])
+        stderrs.append(_maximum_with_stderr(res[0], res[0].components[0])[1])
+    assert np.mean(found) == pytest.approx(maximum, abs=0.05)
+    # the propagated error is that of repeated measurements
+    assert 0.4 < np.mean(stderrs)/np.std(found, ddof=1) < 2.5
 
 
 def test_threshold_applies_to_the_position(skewed):
