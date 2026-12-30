@@ -5,6 +5,7 @@ from typing import Dict, Literal
 import numpy as np
 import pandas as pd
 from scipy.stats import median_abs_deviation
+from ramanchada2.misc.plot_style import COLORS, stem, unit_label
 from ramanchada2.protocols.calibration import qmatch
 from ramanchada2.protocols.calibration.interpolators import (
     CustomCubicSplineInterpolator,
@@ -246,51 +247,22 @@ class XCalibrationComponent(CalibrationComponent):
         spe_range = spe_vals.max() - spe_vals.min()
         spe_norm_y = (spe_vals - spe_vals.min()) / spe_range if spe_range > 0 else spe_vals
 
-        # Plot spectrum peaks going UP
-        ax.stem(
-            spe_plot_x,
-            spe_norm_y,
-            linefmt="b-",
-            basefmt="k-",
-            label=f"{self.sample} peaks (measured)",
-            markerfmt="bo"
-        )
+        # measured peaks up, reference lines down
+        unit = "pixel" if pixel_case else unit_label(self.ref_units)
+        stem(ax, spe_plot_x, spe_norm_y, color=COLORS["measured"])
+        stem(ax, ref_plot_x, -ref_norm_y, color=COLORS["fit"])
+        ax.axhline(y=0, color=COLORS["reference"], linewidth=0.8)
+        ax.set_xlabel("Normalized position" if pixel_case else f"Position / {unit}")
+        ax.set_ylabel("Normalized intensity")
 
-        # Plot reference peaks going DOWN (negative)
-        ax.stem(
-            ref_plot_x,
-            -ref_norm_y,  # Negative for mirror effect
-            linefmt="r-",
-            basefmt="k-",
-            label="Reference peaks",
-            markerfmt="ro"
-        )
-
-        ax.axhline(y=0, color='k', linewidth=0.8)
-        if pixel_case:
-            ax.set_xlabel("Normalized position [0-1]")
-        elif self.ref_units == "cm-1":
-            ax.set_xlabel(r"Position [$\mathrm{cm^{-1}}$]")
-        else:
-            ax.set_xlabel(f"Position [{self.ref_units}]")
-        ax.set_ylabel("Normalized intensity (measured ↑, reference ↓)")
-        ax.legend(loc='upper right')
-        ax.grid(True, alpha=0.3)
-        ax.set_ylim(-1.1, 1.1)  # Give some padding
-
-        # Add annotation showing original ranges
-        spe_label = "pixel" if pixel_case else self.ref_units
-        ax.text(0.02, 0.98, f"Spectrum: {spe_keys.min():.1f} - {spe_keys.max():.1f} [{spe_label}]",
-                transform=ax.transAxes, va='top', fontsize=8, color='b',
-                bbox=dict(boxstyle='round', facecolor='white', alpha=0.8))
-
-        if self.ref_units == "cm-1":
-            ref_label = r"$\mathrm{cm^{-1}}$"
-        else:
-            ref_label = self.ref_units
-        ax.text(0.02, 0.02, f"Reference: {ref_keys.min():.1f} - {ref_keys.max():.1f} [{ref_label}]",
-                transform=ax.transAxes, va='bottom', fontsize=8, color='r',
-                bbox=dict(boxstyle='round', facecolor='white', alpha=0.8))
+        # The names stand in free strips above and below the stems, a legend would cover peaks
+        ax.set_ylim(-1.3, 1.3)
+        ax.set_yticks([-1, -0.5, 0, 0.5, 1], labels=["1", "0.5", "0", "0.5", "1"])
+        for y, name, keys, color, unit in (
+                (0.98, f"{self.sample} peaks (measured)", spe_keys, COLORS["measured"], unit),
+                (0.02, "Reference peaks", ref_keys, COLORS["fit"], unit_label(self.ref_units))):
+            ax.text(0.02, y, f"{name}, {keys.min():.1f}–{keys.max():.1f} {unit}", transform=ax.transAxes,
+                    va="top" if y > 0.5 else "bottom", fontsize=8, color=color)
 
     def _plot_peaks(self, ax, **kwargs):
         # self.model.peaks

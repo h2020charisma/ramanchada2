@@ -643,7 +643,7 @@ def plot_ready_component(power_column):
 
 @pytest.mark.parametrize(
     "power_column, xlabel",
-    [("laser_power_mW", "laser power, mW"), ("laser_power_percent", "laser power, %")],
+    [("laser_power_mW", "Laser power / mW"), ("laser_power_percent", "Laser power / %")],
 )
 def test_plot_does_not_touch_current_axes(power_column, xlabel):
     plt.close("all")

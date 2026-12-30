@@ -5,11 +5,11 @@ import warnings
 
 from typing import Dict, List, Literal, Optional
 
-import matplotlib.pyplot as plt
 from matplotlib.axes import Axes
 
 import ramanchada2.misc.constants as rc2const
-from ramanchada2.misc.plottable import Plottable
+from ramanchada2.misc.plot_style import style_of, subplots
+from ramanchada2.misc.plottable import Plottable, legend_if_labelled
 from ramanchada2.spectrum import Spectrum
 from .calibration_component import ProcessingModel
 from .interpolators import InterpolatorMethod
@@ -377,9 +377,11 @@ class CalibrationModel(ProcessingModel, Plottable):
         return new_spe
 
     def plot(self, ax=None, label=" ", **kwargs) -> Axes:
-        if ax is None:
-            fig, ax = plt.subplots(1, 1, figsize=(12, 4))
-        self._plot(ax, **kwargs)
+        with style_of(ax):
+            if ax is None:
+                fig, ax = subplots(figsize=(7.2, 3.2))
+            self._plot(ax, **kwargs)
+            legend_if_labelled(ax)
         return ax
 
     def _plot(self, ax, **kwargs):

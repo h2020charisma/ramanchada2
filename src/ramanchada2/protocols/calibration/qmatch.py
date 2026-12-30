@@ -1,6 +1,6 @@
 from ramanchada2.misc.utils import argmin2d
 import numpy as np
-import matplotlib.pyplot as plt
+from ramanchada2.misc.plot_style import COLORS, panel_figsize, style_context, subplots
 from ramanchada2.protocols.calibration.interpolators import (
     get_interpolator
 )
@@ -499,58 +499,39 @@ def diagnose_matching(peaks_measured, reference_lines, target_ref=540,
         print(f"\n✗ {target_ref} nm line NOT in reference lines!")
         print(f"  Reference range: {reference_lines.min():.1f} - {reference_lines.max():.1f} nm")
 
-    # Visualization
-    fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(14, 5))
+    has_target = target_ref in reference_lines or any(np.abs(reference_lines - target_ref) < 0.5)
+    with style_context():
+        fig, (ax1, ax2) = subplots(1, 2, figsize=panel_figsize(2, width=4.5, height=3.6))
 
-    # Plot 1: Mapping (quantile or direct)
-    if use_quantile_map and f0 is not None:
-        predicted_wl = f0(peaks_measured)
-        ax1.scatter(peaks_measured, predicted_wl,
-                    label='Detected peaks → Predicted wavelength',
-                    alpha=0.6, s=50)
-        ax1.set_title('Quantile Map Predictions')
-    else:
-        ax1.scatter(peaks_measured, peaks_measured,
-                    label='Detected peaks (direct matching)',
-                    alpha=0.6, s=50)
-        ax1.set_title('Direct Matching (1:1 line)')
+        # mapping (quantile or direct)
+        mapped = use_quantile_map and f0 is not None
+        ax1.hlines(reference_lines, peaks_measured.min(), peaks_measured.max(),
+                   colors=COLORS["grid"], linewidth=0.8, label="Reference lines")
+        if has_target:
+            ax1.axhline(ref_target, color=COLORS["fit"], linestyle="--", label=f"{ref_target:.1f} nm")
+        ax1.scatter(peaks_measured, f0(peaks_measured) if mapped else peaks_measured, s=16,
+                    color=COLORS["measured"], label="Detected peaks", zorder=3)
+        ax1.grid(False)  # the reference lines take its place
+        ax1.set_title("Quantile map" if mapped else "Direct matching (1:1)")
+        ax1.set_xlabel("Detected peak position")
+        ax1.set_ylabel("Predicted wavelength / nm" if mapped else "Wavelength / nm")
+        ax1.legend(loc="lower right", frameon=True, facecolor="white", framealpha=1, edgecolor="none")
 
-    ax1.hlines(reference_lines, peaks_measured.min(), peaks_measured.max(),
-               colors='red', alpha=0.3, linewidth=0.5, label='Reference lines')
-    ax1.set_xlabel('Detected Peak Position')
-    ax1.set_ylabel('Wavelength (nm)')
-    ax1.legend()
-    ax1.grid(True, alpha=0.3)
+        # distance matrix
+        n_show = min(20, len(peaks_measured))
+        m_show = min(30, len(reference_lines))
+        im = ax2.imshow(A[:m_show, :n_show], aspect="auto", interpolation="nearest")
+        ax2.grid(False)
+        ax2.set_title(f"Distances, first {n_show} peaks and {m_show} lines")
+        ax2.set_xlabel("Detected peak, index")
+        ax2.set_ylabel("Reference line, index")
+        fig.colorbar(im, ax=ax2, label="Distance / nm")
+        if has_target and idx_target < m_show:
+            ax2.axhline(idx_target, color="white", linestyle="--", linewidth=1)
+            ax2.text(n_show - 0.7, idx_target - 0.4, f"{ref_target:.1f} nm", color="white",
+                     ha="right", va="bottom", fontsize=8)
 
-    # Highlight target reference if present
-    if target_ref in reference_lines or any(np.abs(reference_lines - target_ref) < 0.5):
-        ax1.axhline(ref_target, color='green', linewidth=2, label=f'{ref_target:.1f} nm', linestyle='--')
-
-    # Plot 2: Distance matrix heatmap
-    n_show = min(20, len(peaks_measured))
-    m_show = min(30, len(reference_lines))
-
-    im = ax2.imshow(A[:m_show, :n_show], aspect='auto', cmap='viridis',
-                    interpolation='nearest')
-    ax2.set_xlabel('Detected Peak Index')
-    ax2.set_ylabel('Reference Line Index')
-
-    if use_quantile_map:
-        ax2.set_title(f'Distance Matrix with Quantile Map\n(first {n_show} peaks, {m_show} refs)')
-    else:
-        ax2.set_title(f'Distance Matrix (Direct)\n(first {n_show} peaks, {m_show} refs)')
-
-    plt.colorbar(im, ax=ax2, label='Distance (nm)')
-
-    # Mark target reference if present
-    if target_ref in reference_lines or any(np.abs(reference_lines - target_ref) < 0.5):
-        if idx_target < m_show:
-            ax2.axhline(idx_target, color='red', linewidth=2, alpha=0.7)
-            ax2.text(n_show-1, idx_target, f'  {ref_target:.1f}nm',
-                     color='red', va='center', fontweight='bold')
-
-    plt.tight_layout()
-    plt.savefig(output_file, dpi=150, bbox_inches='tight')
+        fig.savefig(output_file)
     print(f"\n📊 Saved visualization to: {output_file}")
 
     return fig

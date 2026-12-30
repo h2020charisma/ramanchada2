@@ -10,6 +10,7 @@ from ramanchada2.misc.spectrum_deco import (add_spectrum_filter,
                                             add_spectrum_method)
 
 from ...misc import utils as rc2utils
+from ...misc.plot_style import COLORS
 from ...misc.utils.rough_poly2_calibration import rough_poly2_calibration
 from ..spectrum import Spectrum
 
@@ -44,7 +45,7 @@ class DeltaSpeModel:
         self.params = fit_res.params
         if ax is not None:
             spe_conv.plot(ax=ax)
-            ax.plot(spe_conv.x, fit_res.eval(x=spe_conv.x), 'r')
+            ax.plot(spe_conv.x, fit_res.eval(x=spe_conv.x), color=COLORS['fit'])
 
 
 class ParamBounds(BaseModel):

@@ -44,7 +44,7 @@ class SpectralComponentCollection(Plottable, BaseClass):
 
     def _plot(self, ax, draw='combined line', **kwargs):
         if draw == 'deltas':
-            stem_kwargs = dict(basefmt='', markerfmt='rD')
+            stem_kwargs = dict(basefmt='', markerfmt='D')
             stem_kwargs.update(kwargs)
             ax.stem(*self.get_deltas(), **stem_kwargs)
         elif draw == 'crosses':

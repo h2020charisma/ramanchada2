@@ -1,11 +1,11 @@
 import logging
 from typing import Literal
 
-import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
 from matplotlib.axes import Axes
 
+from ramanchada2.misc.plot_style import style_of, subplots
 from ramanchada2.misc.plottable import Plottable, legend_if_labelled
 from ramanchada2.spectrum import Spectrum
 
@@ -87,15 +87,18 @@ class CalibrationComponent(Plottable):
         raise NotImplementedError(self)
 
     def plot(self, ax=None, label=" ", **kwargs) -> Axes:
+        """Plot into the first of the axes ``ax``; without it into a new figure. Returns the array of axes."""
         if ax is None:
-            fig, ax = plt.subplots(3, 1, figsize=(12, 4))
+            fig, ax = subplots(squeeze=False, figsize=(7.2, 3.2))
+            ax = ax[0]
         elif not isinstance(ax, (list, np.ndarray)):
             raise ValueError(
                 "ax should be a list or array of Axes when creating multiple subplots."
             )
 
-        self._plot(ax[0], label=label, **kwargs)
-        legend_if_labelled(ax[0])
+        with style_of(ax):
+            self._plot(ax[0], label=label, **kwargs)
+            legend_if_labelled(ax[0])
         return ax
 
     def _plot(self, ax, **kwargs):

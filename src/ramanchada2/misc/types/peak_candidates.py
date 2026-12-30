@@ -5,6 +5,7 @@ from typing import List, Tuple
 import numpy as np
 from pydantic import PositiveFloat
 
+from ..plot_style import COLORS
 from ..plottable import Plottable
 from .pydantic_base_model import PydBaseModel, PydRootModel
 
@@ -101,8 +102,8 @@ class PeakCandidateMultiModel(PydBaseModel, Plottable):
         return self.positions * self.base_slope + self.base_intercept
 
     def _plot(self, ax, *args, label=" ", **kwargs):
-        ax.errorbar(*self.plot_params_errorbar(), label=label)
-        ax.plot(*self.plot_params_baseline())
+        ax.errorbar(*self.plot_params_errorbar(), label=label, color=kwargs.get('color'))
+        ax.plot(*self.plot_params_baseline(), color=COLORS['neutral'], linestyle='--', linewidth=1)
 
     def serialize(self):
         return self.model_dump_json()

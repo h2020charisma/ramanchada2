@@ -25,11 +25,11 @@ CF (CWA18134 validation), applying the already derived CF without re-deriving.
 import copy
 from typing import Optional
 
-import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
 from sklearn.linear_model import LinearRegression
 
+from ramanchada2.misc.plot_style import COLORS, panel_figsize, style_of, subplots
 from ramanchada2.misc.plottable import Plottable
 from ramanchada2.protocols.spectraframe import SpectraFrame
 from ramanchada2.spectrum import Spectrum
@@ -598,9 +598,10 @@ class TwinningComponent(Plottable):
 
     def plot(self, ax=None, label=" ", **kwargs) -> np.ndarray:  # type: ignore[override]
         """Plot the evaluation; returns the array of the two panels (laser power regression, areas)."""
-        if ax is None:
-            fig, ax = plt.subplots(1, 2, figsize=(10, 4))
-        self._plot(ax, label=label, **kwargs)
+        with style_of(ax):
+            if ax is None:
+                fig, ax = subplots(1, 2, figsize=panel_figsize(2, width=4.5))
+            self._plot(ax, label=label, **kwargs)
 
         return ax
 
@@ -608,69 +609,38 @@ class TwinningComponent(Plottable):
         A = self.reference
         B = self.twinned
         power = self.power_column
-        power_label = "laser power, mW" if power == "laser_power_mW" else "laser power, %"
-        regression_A = self.linreg_reference
-        regression_B = self.linreg_twinned
-        # fig, axes = plt.subplots(1,2, figsize=(10,4))
-        ax[0].plot(A[power], A["peak_intensity"], "o", label=A["device_id"].unique())
+        power_label = "Laser power / mW" if power == "laser_power_mW" else "Laser power / %"
+        name_A, name_B = (", ".join(str(v) for v in df["device_id"].unique()) for df in (A, B))
+        color_A, color_B, color_corrected = COLORS["reference"], COLORS["measured"], COLORS["calibrated"]
 
-        A_pred = A[power] * regression_A[1] + regression_A[0]
-        ax[0].plot(
-            A[power],
-            A_pred,
-            "-",
-            label="{:.2e} * LP + {:.2e}".format(regression_A[1], regression_A[0]),
-        )
+        def regression(df, coefficients, color):
+            intercept, slope = coefficients
+            ax[0].plot(df[power], df[power] * slope + intercept, "-", color=color,
+                       label=f"{slope:.2e} · LP {intercept:+.2e}")
 
-        ax[0].plot(B[power], B["peak_intensity"], "+", label=B["device_id"].unique())
-
+        ax[0].plot(A[power], A["peak_intensity"], "o", color=color_A, label=name_A)
+        regression(A, self.linreg_reference, color_A)
+        ax[0].plot(B[power], B["peak_intensity"], "s", color=color_B, label=name_B)
+        regression(B, self.linreg_twinned, color_B)
         # CWA18134 6.5(a): the twinned RRB intensities multiplied by the CF
         # should overlap the reference regression line across all powers.
-        ax[0].plot(
-            B[power],
-            B["peak_intensity"] * self.correction_factor,
-            "+",
-            label="{} corrected".format(B["device_id"].unique()),
-        )
-
-        B_pred = B[power] * regression_B[1] + regression_B[0]
-        ax[0].plot(
-            B[power],
-            B_pred,
-            "-",
-            label="{:.2e} * LP + {:.2e}".format(regression_B[1], regression_B[0]),
-        )
-
-        ax[0].set_ylabel("Peak intensity of the (fitted) peak @ 144cm-1")
+        ax[0].plot(B[power], B["peak_intensity"] * self.correction_factor, "^", color=color_corrected,
+                   label=f"{name_B}, corrected")
+        band = getattr(self, "reference_band_nm", None)
+        ax[0].set_ylabel("Peak intensity / a.u." if band is None else f"Intensity of the {band:g} cm⁻¹ band / a.u.")
         ax[0].set_xlabel(power_label)
         ax[0].legend()
-        bar_width = 0.2  # Adjust this value to control the width of the groups
-        bar_positions = np.arange(len(A["laser_power_percent"].values))
-        ax[1].bar(
-            bar_positions - bar_width,
-            A["area"],
-            width=bar_width,
-            label=str(A["device_id"].unique()),
-        )
-        bar_positions = np.arange(len(B["laser_power_percent"].values))
-        ax[1].bar(
-            bar_positions,
-            B["area"],
-            width=bar_width,
-            label=str(B["device_id"].unique()),
-        )
-        ax[1].bar(
-            bar_positions + bar_width,
-            B["area_harmonized"],
-            width=bar_width,
-            label="{} harmonized CF={:.2e}".format(
-                B["device_id"].unique(), self.correction_factor
-            ),
-        )
-        ax[1].set_ylabel("spectrum area")
-        ax[1].set_xlabel("laser power, %")
+
+        width = 0.26
+        ax[1].bar(np.arange(len(A)) - width, A["area"], width=width, color=color_A, label=name_A)
+        positions = np.arange(len(B))
+        ax[1].bar(positions, B["area"], width=width, color=color_B, label=name_B)
+        ax[1].bar(positions + width, B["area_harmonized"], width=width, color=color_corrected,
+                  label=f"{name_B}, harmonized (CF {self.correction_factor:.3g})")
+        ax[1].set_ylabel("Spectrum area / a.u.")
+        ax[1].set_xlabel("Laser power / %")
         # Set the x-axis positions and labels (on this axes, not the current one)
-        ax[1].set_xticks(bar_positions)
+        ax[1].set_xticks(positions)
         ax[1].set_xticklabels([str(v) for v in B["laser_power_percent"]])
+        ax[1].grid(False, axis="x")
         ax[1].legend()
-        ax[1].figure.tight_layout()
