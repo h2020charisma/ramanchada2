@@ -8,6 +8,7 @@ from lmfit.minimizer import MinimizerResult
 from lmfit.model import Model, ModelResult, Parameters
 from scipy.optimize import minimize_scalar
 
+from ..plot_style import COLORS
 from ..plottable import Plottable
 from .peak_candidates import ListPeakCandidateMultiModel
 from ramanchada2.spectrum.spectrum import Spectrum
@@ -190,8 +191,14 @@ class FitPeaksResult(UserList, Plottable):
         return self
 
     def _plot(self, ax, peak_candidate_groups=None, individual_peaks=False, xarr=None,
-              label=None,  # ignore label from kwargs
+              label=None,
               **kwargs):
+        # The fitted curve: one color for all groups and one entry in the legend.
+        # Individual peaks: a color and an entry per group, ``label`` is not used.
+        curve_label = label
+        if not {'color', 'c'} & set(kwargs) and not individual_peaks:
+            kwargs['color'] = COLORS['fit']
+
         def group_plot(x, fitres, label=''):
             if individual_peaks:
                 color = None
@@ -201,7 +208,9 @@ class FitPeaksResult(UserList, Plottable):
                                     **kwargs)
                     color = line.get_c()
             else:
-                ax.plot(x, fitres.eval(x=x), **kwargs)
+                nonlocal curve_label
+                ax.plot(x, fitres.eval(x=x), label=curve_label, **kwargs)
+                curve_label = None
 
         if peak_candidate_groups is None:
             for group_i, (bound, fitres) in enumerate(zip(self.boundaries(), self)):

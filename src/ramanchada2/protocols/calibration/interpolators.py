@@ -3,6 +3,8 @@ import numpy as np
 import json
 from typing import Literal, Union
 
+from ramanchada2.misc.plot_style import COLORS
+
 # Single source of truth for the interpolator options offered across the calibration API.
 # "pchippolyinverse" is a deprecated alias of "polyinverse", accepted for backward
 # compatibility. "rbf" and "cubic_spline" were removed from the public options;
@@ -10,6 +12,20 @@ from typing import Literal, Union
 InterpolatorMethod = Literal[
     "poly", "polyinverse", "pchip", "pchipinverse", "rbfinverse", "pchippolyinverse"
 ]
+
+
+def _plot_curve(ax, points, curve, label):
+    """The points an interpolator was derived from and the curve through them."""
+    ax.plot(*curve, color=COLORS["fit"], label=label)
+    ax.scatter(*points, marker="+", s=36, linewidths=1.2, color=COLORS["measured"], label="Matched peaks", zorder=3)
+    ax.legend()
+
+
+def _anchor_points(interpolator):
+    """The matched peaks; inverse interpolators keep them apart from their dense grid (x, y)."""
+    if getattr(interpolator, "x_original", None) is not None:
+        return interpolator.x_original, interpolator.y_original
+    return interpolator.x, interpolator.y
 
 
 class CustomPChipInterpolator(PchipInterpolator):
@@ -131,17 +147,10 @@ class CustomPChipInterpolator(PchipInterpolator):
 
     def plot(self, ax):
         """Plot the interpolation curve and the original points."""
-        ax.scatter(self.x, self.y, marker="+", color="blue", label="Ne original data")
-
-        x_range = np.linspace(self.x.min(), self.x.max(), 100)
-        predicted_y = self(x_range)
-
-        ax.plot(
-            x_range, predicted_y, color="red", linestyle="-", label="Ne calibration curve"
-        )
-        ax.set_xlabel("Ne peak original/nm")
-        ax.set_ylabel("Ne peak NIST/nm")
-        ax.legend()
+        x_range = np.linspace(self.x.min(), self.x.max(), 500)
+        _plot_curve(ax, _anchor_points(self), (x_range, self(x_range)), "Calibration curve (PCHIP)")
+        ax.set_xlabel("Measured Ne lines / nm")
+        ax.set_ylabel("Reference Ne lines / nm")
 
     def __str__(self):
         return f"Calibration curve {len(self.y)} points) (PchipInterpolator)"
@@ -174,16 +183,10 @@ class CustomCubicSplineInterpolator(CubicSpline):
         }
 
     def plot(self, ax):
-        ax.scatter(self.x, self.y, marker="+", color="blue", label="Data points")
-        x_range = np.linspace(self.x.min(), self.x.max(), 100)
-        predicted_y = self(x_range)
-
-        ax.plot(
-            x_range, predicted_y, color="red", linestyle="-", label="Cubic spline curve"
-        )
-        ax.set_xlabel("X values")
-        ax.set_ylabel("Y values")
-        ax.legend()
+        x_range = np.linspace(self.x.min(), self.x.max(), 500)
+        _plot_curve(ax, (self.x, self.y), (x_range, self(x_range)), "Calibration curve (cubic spline)")
+        ax.set_xlabel("Measured")
+        ax.set_ylabel("Reference")
 
     def __str__(self):
         return f"Cubic Spline Interpolator with {len(self.x)} points."
@@ -325,21 +328,10 @@ class CustomPolyInterpolator:
     # Plot
     # --------------------------------------------------------
     def plot(self, ax):
-        ax.scatter(self.x, self.y, marker="+", color="blue", label="Original data")
-
         x_range = np.linspace(self.x.min(), self.x.max(), 500)
-        y_pred = self(x_range)
-
-        ax.plot(
-            x_range,
-            y_pred,
-            color="red",
-            linestyle="-",
-            label=f"Polynomial degree {self.degree}",
-        )
-        ax.set_xlabel("Original")
-        ax.set_ylabel("Reference")
-        ax.legend()
+        _plot_curve(ax, _anchor_points(self), (x_range, self(x_range)), f"Polynomial degree {self.degree}")
+        ax.set_xlabel("Measured Ne lines / nm")
+        ax.set_ylabel("Reference Ne lines / nm")
 
     def __str__(self):
         return (
@@ -425,23 +417,11 @@ class CustomRBFInterpolator(RBFInterpolator):
         }
 
     def plot(self, ax):
-        ax.scatter(
-            self.y.reshape(-1),
-            self.d.reshape(-1),
-            marker="+",
-            color="blue",
-            label="Matched peaks",
-        )
-
-        x_range = np.linspace(self.y.min(), self.y.max(), 100)
-        predicted_x = self(x_range.reshape(-1, 1))
-
-        ax.plot(
-            x_range, predicted_x, color="red", linestyle="-", label="Calibration curve"
-        )
-        ax.set_xlabel("Ne peaks, nm")
-        ax.set_ylabel("Reference peaks, nm")
-        ax.legend()
+        x_range = np.linspace(self.y.min(), self.y.max(), 500)
+        _plot_curve(ax, (self.y.reshape(-1), self.d.reshape(-1)), (x_range, self(x_range.reshape(-1, 1))),
+                    "Calibration curve (RBF)")
+        ax.set_xlabel("Measured Ne lines / nm")
+        ax.set_ylabel("Reference Ne lines / nm")
 
     def __str__(self):
         return f"Calibration curve {len(self.y)} points) {self.kernel}"

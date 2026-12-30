@@ -20,7 +20,7 @@ class SpectralPeak(SpectralComponent, ABC):
             ax.errorbar(unumpy.nominal_values(x), unumpy.nominal_values(y),
                         yerr=unumpy.std_devs(y), **kwargs)
         elif draw == 'delta':
-            args = dict(basefmt='', markerfmt='rD')
+            args = dict(basefmt='', markerfmt='D')
             args.update(kwargs)
             ax.stem(*self.delta, **args)
         elif draw == 'cross':

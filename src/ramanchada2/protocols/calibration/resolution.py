@@ -27,6 +27,8 @@ import numpy as np
 import pandas as pd
 
 import ramanchada2.misc.constants as rc2const
+from ramanchada2.misc.plot_style import (
+    COLORS, PALETTE, RAMAN_SHIFT_LABEL, style_context, subplots)
 from ramanchada2.misc.types.peak_candidates import ListPeakCandidateMultiModel
 from ramanchada2.misc.utils.ramanshift_to_wavelength import (
     abs_nm_to_shift_cm_1,
@@ -324,13 +326,15 @@ class ResolutionResult:
     def figure(self):
         """The CWA Figure 2 three-panel plot (spectral distribution; pixel &
         spectral resolution; SpeD:SRes). Pure matplotlib -- returns the Figure."""
-        import matplotlib.pyplot as plt
+        with style_context():
+            return self._figure()
 
-        fig, (ax1, ax2, ax3) = plt.subplots(1, 3, figsize=(15, 4))
+    def _figure(self):
+        fig, (ax1, ax2, ax3) = subplots(1, 3)
         if self.title:
             fig.suptitle(self.title)
 
-        ax1.plot(self.raman_shift, self.sped, color="#2a78d6")
+        ax1.plot(self.raman_shift, self.sped, color=COLORS["measured"])
         if self.uniform_grid:
             ax1.text(
                 0.03,
@@ -339,35 +343,34 @@ class ResolutionResult:
                 transform=ax1.transAxes,
                 va="top",
                 fontsize=8,
-                color="#a33327",
-                bbox=dict(boxstyle="round", facecolor="white", alpha=0.8),
+                color=COLORS["warn"],
             )
-        ax1.set_xlabel("Raman shift/cm⁻¹")
-        ax1.set_ylabel("Spectral distribution/cm⁻¹ per pixel")
-        ax1.set_title("Spectral distribution curve")
-        ax1.grid(alpha=0.3)
+        ax1.set_xlabel(RAMAN_SHIFT_LABEL)
+        ax1.set_ylabel("Pixel spacing / cm⁻¹")
+        ax1.set_title("Spectral distribution")
 
         if not self.neon_peaks.empty:
             ax2.scatter(
                 self.neon_peaks["center"],
                 self.neon_peaks["fwhm"],
                 label="Ne peak FWHM",
-                color="#2a78d6",
+                s=14,
+                color=COLORS["measured"],
             )
         if np.isfinite(self.pixel_res).any():
             ax2.plot(
                 self.raman_shift,
                 self.pixel_res,
-                color="#eb6834",
-                label="pixel resolution curve",
+                color=PALETTE[1],
+                label="pixel resolution",
             )
         if np.isfinite(self.spectral_res).any():
             ax2.plot(
                 self.raman_shift,
                 self.spectral_res,
-                color="#1baf7a",
+                color=PALETTE[2],
                 linestyle="--",
-                label="spectral resolution curve",
+                label="spectral resolution",
             )
         if self.calcite_center is not None and self.spectral_resolution is not None:
             label = f"SRes (calcite, E2529) {self.spectral_resolution:.2f} cm⁻¹"
@@ -376,25 +379,22 @@ class ResolutionResult:
             ax2.scatter(
                 [self.calcite_center],
                 [self.spectral_resolution],
-                color="#e34948",
+                color=COLORS["warn"],
                 marker="x",
-                s=80,
+                s=45,
                 label=label,
             )
-        ax2.set_xlabel("Raman shift/cm⁻¹")
-        ax2.set_ylabel("FWHM/cm⁻¹")
-        ax2.set_title("Pixel & spectral resolution curves")
-        ax2.grid(alpha=0.3)
-        ax2.legend()
+        ax2.set_xlabel(RAMAN_SHIFT_LABEL)
+        ax2.set_ylabel("FWHM / cm⁻¹")
+        ax2.set_title("Pixel and spectral resolution")
+        ax2.set_ylim(top=ax2.get_ylim()[0] + 1.5*np.ptp(ax2.get_ylim()))  # room for the legend
+        ax2.legend(loc="upper right", fontsize=7)
 
         if np.isfinite(self.sped_sres).any():
-            ax3.plot(self.raman_shift, self.sped_sres, color="#4a3aa7")
-        ax3.set_xlabel("Raman shift/cm⁻¹")
+            ax3.plot(self.raman_shift, self.sped_sres, color=PALETTE[6])
+        ax3.set_xlabel(RAMAN_SHIFT_LABEL)
         ax3.set_ylabel("SpeD:SRes")
-        ax3.set_title("SpeD:SRes curve")
-        ax3.grid(alpha=0.3)
-
-        fig.tight_layout()
+        ax3.set_title("SpeD:SRes")
         return fig
 
 

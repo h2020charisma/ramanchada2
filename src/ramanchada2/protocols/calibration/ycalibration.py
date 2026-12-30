@@ -6,6 +6,7 @@ from typing import Optional, Tuple
 import numpy as np
 from pydantic import BaseModel, ValidationError
 
+from ramanchada2.misc.plot_style import RAMAN_SHIFT_LABEL
 from ramanchada2.misc.plottable import Plottable
 from ramanchada2.spectrum import Spectrum
 from .calibration_component import CalibrationComponent
@@ -109,16 +110,15 @@ class YCalibrationCertificate(BaseModel, Plottable):
 
     def _plot(self, ax, **kwargs):
         if self.raman_shift is None:
-            x = np.linspace(100, 4000)
+            x = np.linspace(100, 4000, 500)
         else:
-            x = np.linspace(self.raman_shift[0], self.raman_shift[1])
+            x = np.linspace(self.raman_shift[0], self.raman_shift[1], 500)
         kwargs.pop("label", None)
         ax.plot(
-            x, self.Y(x), label="{} ({}nm)".format(self.id, self.wavelength), **kwargs
+            x, self.Y(x), label="{} ({} nm)".format(self.id, self.wavelength), **kwargs
         )
-        _units = "cm^{-1}"
-        ax.set_xlabel(rf"Wavenumber/$\mathrm{{{_units}}}$")
-        ax.set_ylabel("Raman intensity/Arbitr.Units")
+        ax.set_xlabel(RAMAN_SHIFT_LABEL)
+        ax.set_ylabel("Intensity / a.u.")
 
     @staticmethod
     def load(wavelength=785, key="NIST785_SRM2241"):
