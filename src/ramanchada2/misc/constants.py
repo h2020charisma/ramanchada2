@@ -11,6 +11,12 @@ from .utils.ramanshift_to_wavelength import (abs_nm_to_shift_cm_1_dict,
 PST_RS_dict = {620.9: 16, 795.8: 10, 1001.4: 100, 1031.8: 27, 1155.3: 13, 1450.5: 8,
                1583.1: 12, 1602.3: 28, 2852.4: 9, 2904.5: 13, 3054.3: 32}
 
+# Acetaminophen (paracetamol, 4-acetamidophenol), cm-1: relative intensity, from the interlaboratory data
+# behind ASTM E1840, https://www.chem.ualberta.ca/~mccreery/ramanmaterials.html
+APAP_RS_dict = {213.3: 17, 329.2: 11, 390.9: 25, 465.1: 11, 504.0: 11, 651.6: 33, 710.8: 17, 797.2: 45,
+                834.5: 14, 857.9: 82, 968.7: 12, 1105.5: 7, 1168.5: 70, 1236.8: 75, 1278.5: 42, 1323.9: 100,
+                1371.5: 38, 1515.1: 9, 1561.5: 37, 1648.4: 73, 2931.1: 29, 3064.6: 26, 3102.4: 20, 3326.6: 7}
+
 
 neon_nist_wl_nm = {200.7009: 80,
                    202.55599999999998: 80,
