@@ -65,7 +65,10 @@ class FitPeaksResult(UserList, Plottable):
             if is_unfitted_group(group):
                 bounds.append((np.nan, np.nan))
                 continue
-            pos = np.array([v for k, v in group.values.items() if k.endswith('center')])
+            # around the peak maximum: `position` of Pearson4, `center` of the other profiles
+            values = group.values
+            pos = np.array([values.get(k[:-len('center')] + 'position', v)
+                            for k, v in values.items() if k.endswith('center')])
             sig = np.array([v for k, v in group.values.items() if k.endswith('fwhm')])
             sig /= 2.35
             sig *= n_sigma
@@ -73,15 +76,24 @@ class FitPeaksResult(UserList, Plottable):
         return bounds
 
     def center_amplitude(self, threshold):
+        """Peak positions and amplitudes, for peaks with position stderr below ``threshold``.
+
+        The position is that of the peak maximum. Pearson4 reports it as ``position``;
+        its ``center`` is only a parameter of the formula and is away from the maximum
+        if the peak is skewed. The other profiles have no ``position``, ``center`` is used.
+        """
+        ret = list()
+        for group in self:
+            for k in group.params:
+                if not k.endswith('center'):
+                    continue
+                prefix = k[:-len('center')]
+                pos = group.params.get(prefix + 'position', group.params[k])
+                if pos.stderr is not None and pos.stderr < threshold:
+                    ret.append((pos.value, group.params[prefix + 'amplitude'].value))
         # reshape keeps the result unpackable as ``pos, amp = ...`` even when no peak
         # passes the stderr threshold (a bare .T on an empty list has shape (0,))
-        return np.array([
-            (v.value, peak.params[k[:-6] + 'amplitude'].value)
-            for peak in self
-            for k, v in peak.params.items()
-            if k.endswith('center')
-            if hasattr(v, 'stderr') and v.stderr is not None and v.stderr < threshold
-        ]).reshape(-1, 2).T
+        return np.array(ret).reshape(-1, 2).T
 
     @property
     def centers_err(self):
