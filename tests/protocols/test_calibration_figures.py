@@ -1,4 +1,5 @@
 import json
+import warnings
 
 import matplotlib
 
@@ -177,13 +178,44 @@ def test_ycalibration_plot(ycal):
 
 def test_ycalibration_plot_with_a_sample(ycal):
     pst = from_test_spe(sample=["PST"], **BWTEK)
-    ax = ycal.plot(sample=pst)[-1]
+    ax = ycal.plot(sample=pst)[3]
     before, after = (line_data(ax, f"{name} correction") for name in ("before", "after"))
     band = before[0][np.argmax(before[1])]
     assert f"band at {band:.0f} cm⁻¹" in ax.get_title(loc="left")
     assert after[1][np.argmin(np.abs(after[0] - band))] == pytest.approx(1, abs=0.01)
-    ax = ycal.plot(sample=("PST", 1001, pst, ycal.process(pst)))[-1]
+    ax = ycal.plot(sample=("PST", 1001, pst, ycal.process(pst)))[3]
     assert ax.get_title(loc="left").startswith("(c) PST, both normalized")
+
+
+@pytest.mark.parametrize("end, empty", [(3300, False), (2000, True)])
+def test_ch_bands_of_the_sample_are_enlarged(ycal, end, empty):
+    x = np.arange(200., end)
+    pst = Spectrum(x=x, y=sum(h * np.exp(-((x - c) / 5) ** 2) for c, h in ((1001, 100), (3054, 20))))
+    axes = figures.plot_y_calibration(ycal, sample=("PST", 1001, pst, ycal.process(pst)))
+    assert list(axes) == list(figures.Y_PANELS)
+    whole, ch = axes["sample"], axes["sample_ch"]
+    ch.figure.canvas.draw()
+    assert ch.get_xlim() == figures.CH_BANDS
+    assert ch.get_ylim() == whole.get_ylim()
+    assert whole.get_xlim()[0] < 1001 and whole.get_legend() is not None and ch.get_legend() is None
+    for name in ("before", "after"):
+        x, y = line_data(ch, f"{name} correction")
+        np.testing.assert_allclose(y, line_data(whole, f"{name} correction")[1])
+        assert (x.max() < figures.CH_BANDS[0]) == empty
+
+
+def test_layout_with_a_wide_axis_of_the_factor():
+    # the instrument loses all intensity at the end, so the factor goes up to 1000 and has wide labels
+    certificate = CertificatesDict().get(785, "NIST785_SRM2241")
+    x = np.linspace(200, 2950, 1000)
+    y = certificate.Y(x) * np.clip(1 - x / 2850, 0, None)
+    component = YCalibrationComponent(785, Spectrum(x=x, y=y), certificate)
+    pst = Spectrum(x=x, y=np.exp(-((x - 1001) / 5) ** 2))
+    axes = figures.plot_y_calibration(component, title="[A]", sample=("PST", 1001, pst, component.process(pst)))
+    assert axes["factor"].get_ylim()[1] == 1000
+    with warnings.catch_warnings():
+        warnings.simplefilter("error")  # "constrained_layout not applied"
+        axes["factor"].figure.canvas.draw()
 
 
 def test_ycalibration_plot_in_the_axes_of_the_caller(ycal):
