@@ -193,7 +193,8 @@ def test_ch_bands_of_the_sample_are_enlarged(ycal, end, empty):
     pst = Spectrum(x=x, y=sum(h * np.exp(-((x - c) / 5) ** 2) for c, h in ((1001, 100), (3054, 20))))
     axes = figures.plot_y_calibration(ycal, sample=("PST", 1001, pst, ycal.process(pst)))
     assert list(axes) == list(figures.Y_PANELS)
-    whole, ch = axes["sample"], axes["sample_ch"]
+    whole, ch = axes["sample"], axes["zoom"]
+    assert ch.get_title(loc="left") == "C–H bands"
     ch.figure.canvas.draw()
     assert ch.get_xlim() == figures.CH_BANDS
     assert ch.get_ylim() == whole.get_ylim()
@@ -202,6 +203,17 @@ def test_ch_bands_of_the_sample_are_enlarged(ycal, end, empty):
         x, y = line_data(ch, f"{name} correction")
         np.testing.assert_allclose(y, line_data(whole, f"{name} correction")[1])
         assert (x.max() < figures.CH_BANDS[0]) == empty
+
+
+def test_enlarged_range_of_the_sample_is_a_parameter(ycal):
+    pst = from_test_spe(sample=["PST"], **BWTEK)
+    ax = ycal.plot(sample=pst, zoom=[1550, 1650])[-1]
+    assert ax.get_xlim() == (1550, 1650)
+    assert ax.get_title(loc="left") == "1550–1650 cm⁻¹"
+    axes = figures.plot_y_calibration(ycal, sample=pst, zoom=None)
+    assert list(axes) == ["standard", "deviation", "factor", "sample"]
+    axes["sample"].figure.canvas.draw()
+    assert axes["sample"].get_position().x1 == pytest.approx(axes["factor"].get_position().x1, abs=0.01)
 
 
 def test_layout_with_a_wide_axis_of_the_factor():
