@@ -5,7 +5,7 @@
 - `plot_x_calibration`: which measured peaks are matched to which reference lines, the calibration
   curve, the correction it applies and what is left after it;
 - `plot_y_calibration`: the measured intensity standard with the curve fitted to it, the correction
-  factor and optionally a sample before and after the correction, its C–H bands also enlarged.
+  factor and optionally a sample before and after the correction, a part of it also enlarged.
 
 The panels are separate functions, to draw them into other axes.
 """
@@ -36,8 +36,10 @@ STATUS_STYLE = {
 }
 # order of the axes in the figures
 X_PANELS = ("matches", "correction", "residuals", "silicon")
-Y_PANELS = ("standard", "deviation", "factor", "sample", "sample_ch")
-CH_BANDS = (2800, 3100)  # cm-1, far from the band used for the normalization, so the correction is large there
+Y_PANELS = ("standard", "deviation", "factor", "sample", "zoom")
+# cm-1, enlarged by default: C–H bands, e.g. of polystyrene. They are far from the band used for the
+# normalization, so the correction is large there.
+CH_BANDS = (2800, 3100)
 FACTOR_TICKS = (0.1, 0.2, 0.5, 1, 2, 5, 10, 20, 50, 100, 200, 500, 1000)
 
 
@@ -391,6 +393,19 @@ def plot_before_after(before, after, band, ax):
         ax.legend(loc="upper center", fontsize=7)
 
 
+def _plot_zoom(before, after, band, limits, ax, ax_sample):
+    """A part of the sample next to the whole spectrum in ``ax_sample``."""
+    ax.sharey(ax_sample)
+    plot_before_after(before, after, band, ax)
+    if ax.get_legend() is not None:  # the same as in ax_sample
+        ax.get_legend().remove()
+    title = "C–H bands" if limits == CH_BANDS else f"{limits[0]:g}–{limits[1]:g} cm⁻¹"
+    ax.set_title(title, loc="left", fontsize=9)
+    ax.set_xlim(*limits)
+    ax.set_ylabel("")
+    ax.tick_params(labelleft=False)
+
+
 def _sample_parts(component, sample):
     """(name, band, before, after) of a sample given so or as an x-calibrated spectrum."""
     if not isinstance(sample, Spectrum):
@@ -399,7 +414,7 @@ def _sample_parts(component, sample):
     return "Sample", float(before.x[np.argmax(before.y)]), before, component.process(before)
 
 
-def plot_y_calibration(component, title=None, sample=None, relative_to=1000.0):
+def plot_y_calibration(component, title=None, sample=None, relative_to=1000.0, zoom=CH_BANDS):
     """Figure of a relative intensity calibration: the standard, the correction factor and a sample.
 
     Args:
@@ -408,16 +423,16 @@ def plot_y_calibration(component, title=None, sample=None, relative_to=1000.0):
         sample: x-calibrated spectrum of a sample, which is drawn before and after the correction,
             or (name, band in cm-1, spectrum before, spectrum after). None: no panel for it.
         relative_to: Raman shift (cm-1) where the factor is 1
+        zoom: range (cm-1) of the sample that is enlarged in the last panel, with the same intensity axis.
+            The panel is empty if the spectrum does not reach it. None: no such panel.
 
     Returns:
-        dict of axes: "standard", "deviation", "factor", "sample", "sample_ch". The last one has the C–H
-        bands of the sample (`CH_BANDS`) with the intensity axis of "sample"; it is empty if the spectrum
-        does not reach them.
+        dict of axes: "standard", "deviation", "factor", "sample", "zoom"
     """
     # few columns: each has to be wider than the axis labels in it, or the layout collapses
     mosaic = [["standard"] * 3 + ["factor"] * 3] * 3 + [["deviation"] * 3 + ["factor"] * 3]
     if sample is not None:
-        mosaic += [["sample"] * 4 + ["sample_ch"] * 2] * 3
+        mosaic += [["sample"] * 6 if zoom is None else ["sample"] * 4 + ["zoom"] * 2] * 3
 
     def panel(name, letter, text):
         axes[name].set_title(f"({letter}) {text}", loc="left", fontsize=9)
@@ -436,15 +451,8 @@ def plot_y_calibration(component, title=None, sample=None, relative_to=1000.0):
             name, band, before, after = _sample_parts(component, sample)
             panel("sample", "c", f"{name}, both normalized to the band at {band:.0f} cm⁻¹")
             plot_before_after(before, after, band, axes["sample"])
-            ch = axes["sample_ch"]
-            ch.sharey(axes["sample"])
-            plot_before_after(before, after, band, ch)
-            if ch.get_legend() is not None:  # the same as in the panel next to it
-                ch.get_legend().remove()
-            ch.set_title("C–H bands", loc="left", fontsize=9)
-            ch.set_xlim(*CH_BANDS)
-            ch.set_ylabel("")
-            ch.tick_params(labelleft=False)
+            if zoom is not None:
+                _plot_zoom(before, after, band, tuple(zoom), axes["zoom"], axes["sample"])
         if title:
             fig.suptitle(title)
     return {name: axes[name] for name in Y_PANELS if name in axes}
