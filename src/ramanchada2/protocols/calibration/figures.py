@@ -330,6 +330,8 @@ def plot_intensity_standard(component, ax, ax_deviation=None):
     if fit is not None:
         order = component.ref.polynomial_order if component.fit_order is None else component.fit_order
         name = "equation of the certificate" if order is None else f"polynomial degree {order}"
+        if component.model_method == "log":
+            name = f"logarithm, polynomial degree {component.log_fit_order()}"
         ax.plot(x, fit, color=COLORS["fit"], linewidth=1.3, label=f"fit, {name}")
         text = ""
     low = min(0, *(np.nanmin(v) for v in (y, fit) if v is not None))
