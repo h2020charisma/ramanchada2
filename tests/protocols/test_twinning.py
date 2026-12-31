@@ -96,12 +96,12 @@ def test_twinning(
     plot_spectra(cmp.twinned, "spectrum_harmonized", source="spectrum_harmonized")
 
     print(cmp.twinned[["laser_power_mW", "area", "area_harmonized"]])
-    axes: Any = cmp.plot()  # two panels, although annotated as Axes
+    axes: Any = cmp.plot()
     plt.savefig("test_twinning_evaluation.png")
 
     # CWA18134 6.5(a): the corrected-points overlay must be drawn
     assert any(
-        "corrected" in str(line.get_label()).lower() for line in axes[0].get_lines()
+        "corrected" in str(line.get_label()).lower() for line in axes[1].get_lines()
     ), "missing CF-corrected overlay in the evaluation plot"
 
     # CWA18134 Formula 4: quality of harmonization per power pair + mean
@@ -616,9 +616,15 @@ def plot_ready_component(power_column):
     cmp = TwinningComponent.__new__(TwinningComponent)
     cmp.power_column = power_column
     n = 3
+    normalized = {
+        power_column + "_normalized": [1.0, 2.0, 3.0] if power_column == "laser_power_mW" else [10.0, 20.0, 30.0]
+    }
+    cmp.reference_band_nm = 144.0
     cmp.reference = pd.DataFrame(
         {
-            "device_id": ["ref"] * n,
+            "device_id": ["ref 785nm"] * n,
+            "laser_wl": [785] * n,
+            **normalized,
             "laser_power_mW": [1.0, 2.0, 3.0],
             "laser_power_percent": [10.0, 20.0, 30.0],
             "peak_intensity": [10.0, 20.0, 30.0],
@@ -627,7 +633,9 @@ def plot_ready_component(power_column):
     )
     cmp.twinned = pd.DataFrame(
         {
-            "device_id": ["tw"] * n,
+            "device_id": ["tw 785nm"] * n,
+            "laser_wl": [785] * n,
+            **normalized,
             "laser_power_mW": [2.0, 4.0, 6.0],
             "laser_power_percent": [10.0, 20.0, 30.0],
             "peak_intensity": [5.0, 10.0, 15.0],
@@ -643,7 +651,7 @@ def plot_ready_component(power_column):
 
 @pytest.mark.parametrize(
     "power_column, xlabel",
-    [("laser_power_mW", "Laser power / mW"), ("laser_power_percent", "Laser power / %")],
+    [("laser_power_mW", "Laser power of RI$_R$ / mW"), ("laser_power_percent", "Laser power of RI$_R$ / %")],
 )
 def test_plot_does_not_touch_current_axes(power_column, xlabel):
     plt.close("all")
@@ -663,19 +671,20 @@ def test_plot_does_not_touch_current_axes(power_column, xlabel):
     assert plt.gca() is ax_other
     assert [t.get_text() for t in ax_other.get_xticklabels()] == ["a", "b", "c"]
     assert list(ax_other.get_xticks()) == [1.0, 2.0, 3.0]
-    # the ticks went to the bar chart axes
-    assert list(axes[1].get_xticks()) == [0.0, 1.0, 2.0]
-    assert [t.get_text() for t in axes[1].get_xticklabels()] == ["10.0", "20.0", "30.0"]
-    # the x label matches the plotted quantity
+    # the x label matches the plotted quantity: both instruments over the power of the reference
     assert axes[0].get_xlabel() == xlabel
     plotted_x = [line.get_xdata() for line in axes[0].get_lines()]
     expected_x = cmp.reference[power_column].tolist()
-    assert list(plotted_x[0]) == expected_x
+    assert [list(x) for x in plotted_x if len(x) == 3] == [expected_x] * 2
     plt.close("all")
 
 
-def test_plot_creates_two_panels():
+def test_plot_creates_three_panels():
     plt.close("all")
     axes = plot_ready_component("laser_power_mW").plot()
-    assert isinstance(axes, np.ndarray) and len(axes) == 2
+    assert isinstance(axes, np.ndarray) and len(axes) == 3
+    assert axes[0].figure.get_suptitle() == "RI$_R$ ref, RI$_T$ tw, 785 nm"
+    corrected = [line for line in axes[1].get_lines() if "corrected" in str(line.get_label())]
+    assert list(corrected[0].get_ydata()) == [10.0, 20.0, 30.0]
+    assert "mean 1.00" in axes[2].get_title(loc="left")
     plt.close("all")
