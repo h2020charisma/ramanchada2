@@ -5,7 +5,7 @@
 - `plot_x_calibration`: which measured peaks are matched to which reference lines, the calibration
   curve, the correction it applies and what is left after it;
 - `plot_y_calibration`: the measured intensity standard with the curve fitted to it, the correction
-  factor and optionally a sample before and after the correction.
+  factor and optionally a sample before and after the correction, its C–H bands also enlarged.
 
 The panels are separate functions, to draw them into other axes.
 """
@@ -36,7 +36,8 @@ STATUS_STYLE = {
 }
 # order of the axes in the figures
 X_PANELS = ("matches", "correction", "residuals", "silicon")
-Y_PANELS = ("standard", "deviation", "factor", "sample")
+Y_PANELS = ("standard", "deviation", "factor", "sample", "sample_ch")
+CH_BANDS = (2800, 3100)  # cm-1, far from the band used for the normalization, so the correction is large there
 FACTOR_TICKS = (0.1, 0.2, 0.5, 1, 2, 5, 10, 20, 50, 100, 200, 500, 1000)
 
 
@@ -319,7 +320,8 @@ def intensity_standard(component):
 def plot_intensity_standard(component, ax, ax_deviation=None):
     """Certified curve, measured standard and fit on one axis; measured - fit in ``ax_deviation``."""
     x, y, fit, certified = intensity_standard(component)
-    ax.plot(x, certified / certified.max(), "--", color=CURVE, linewidth=1.2, label=f"certified ({component.ref.id})")
+    name = component.ref.id.split("_", 1)[-1]  # without the laser, e.g. SRM2241
+    ax.plot(x, certified / certified.max(), "--", color=CURVE, linewidth=1.2, label=f"certified ({name})")
     if y is not None:
         ax.plot(x, y, color=MEASURED, linewidth=0.8, alpha=0.7, label="measured")
     text = "no fit, the measured spectrum is interpolated"
@@ -408,11 +410,14 @@ def plot_y_calibration(component, title=None, sample=None, relative_to=1000.0):
         relative_to: Raman shift (cm-1) where the factor is 1
 
     Returns:
-        dict of axes: "standard", "deviation", "factor", "sample"
+        dict of axes: "standard", "deviation", "factor", "sample", "sample_ch". The last one has the C–H
+        bands of the sample (`CH_BANDS`) with the intensity axis of "sample"; it is empty if the spectrum
+        does not reach them.
     """
-    mosaic = [["standard", "factor"]] * 3 + [["deviation", "factor"]]
+    # few columns: each has to be wider than the axis labels in it, or the layout collapses
+    mosaic = [["standard"] * 3 + ["factor"] * 3] * 3 + [["deviation"] * 3 + ["factor"] * 3]
     if sample is not None:
-        mosaic += [["sample", "sample"]] * 3
+        mosaic += [["sample"] * 4 + ["sample_ch"] * 2] * 3
 
     def panel(name, letter, text):
         axes[name].set_title(f"({letter}) {text}", loc="left", fontsize=9)
@@ -431,6 +436,15 @@ def plot_y_calibration(component, title=None, sample=None, relative_to=1000.0):
             name, band, before, after = _sample_parts(component, sample)
             panel("sample", "c", f"{name}, both normalized to the band at {band:.0f} cm⁻¹")
             plot_before_after(before, after, band, axes["sample"])
+            ch = axes["sample_ch"]
+            ch.sharey(axes["sample"])
+            plot_before_after(before, after, band, ch)
+            if ch.get_legend() is not None:  # the same as in the panel next to it
+                ch.get_legend().remove()
+            ch.set_title("C–H bands", loc="left", fontsize=9)
+            ch.set_xlim(*CH_BANDS)
+            ch.set_ylabel("")
+            ch.tick_params(labelleft=False)
         if title:
             fig.suptitle(title)
     return {name: axes[name] for name in Y_PANELS if name in axes}
