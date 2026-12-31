@@ -67,13 +67,13 @@
 | src/ramanchada2/protocols/calibration/\_\_init\_\_.py                      |        3 |        0 |    100% |           |
 | src/ramanchada2/protocols/calibration/calibration\_component.py            |       86 |       25 |     71% |18, 46, 59, 66-78, 82, 87, 92-93, 95, 105, 118-143, 169-183 |
 | src/ramanchada2/protocols/calibration/calibration\_model.py                |      161 |       13 |     92% |135, 143, 173, 175, 238, 240, 313, 315, 317, 328-329, 349, 351 |
-| src/ramanchada2/protocols/calibration/figures.py                           |      296 |        4 |     99% |55, 238, 241, 386 |
+| src/ramanchada2/protocols/calibration/figures.py                           |      298 |        4 |     99% |55, 238, 241, 388 |
 | src/ramanchada2/protocols/calibration/interpolators.py                     |      260 |       41 |     84% |94, 110, 137-139, 144-146, 156, 167-175, 178, 192, 281, 318-319, 323-325, 337, 368, 379, 384, 388-401, 404, 420-424, 427, 461, 480, 490 |
 | src/ramanchada2/protocols/calibration/qmatch.py                            |      306 |      152 |     50% |13-15, 19, 23-32, 58-73, 81-101, 141-149, 161, 169-170, 193, 195-202, 238-277, 295-370, 405-408, 436-461, 499-500 |
 | src/ramanchada2/protocols/calibration/resolution.py                        |      228 |       11 |     95% |102, 155, 177, 211, 263, 268, 272, 335, 339, 378, 433 |
 | src/ramanchada2/protocols/calibration/serialization.py                     |      355 |       23 |     94% |55, 139, 149, 163, 183, 191, 195, 197, 200, 206-207, 211, 216, 230-231, 253, 295-296, 299, 449, 496-497, 507 |
 | src/ramanchada2/protocols/calibration/xcalibration.py                      |      321 |       66 |     79% |55, 180, 183, 189-201, 204-217, 219, 265, 274, 276, 279-280, 306-315, 323-325, 357, 374, 422, 472, 494-502, 507, 545-577, 600, 614-617, 656 |
-| src/ramanchada2/protocols/calibration/ycalibration.py                      |      229 |       19 |     92% |114, 170-171, 175, 295-296, 298-300, 303, 306-325, 349, 390 |
+| src/ramanchada2/protocols/calibration/ycalibration.py                      |      253 |       20 |     92% |116, 172-173, 177, 283, 332-333, 335-337, 340, 343-362, 386, 427 |
 | src/ramanchada2/protocols/metadata\_helper.py                              |       22 |       10 |     55% |3, 8, 11, 16, 21, 26, 29-32 |
 | src/ramanchada2/protocols/spectraframe.py                                  |       86 |       12 |     86% |50-51, 54-57, 75, 84-88, 94 |
 | src/ramanchada2/protocols/twinning.py                                      |      392 |       13 |     97% |93, 112, 364, 416, 421, 494, 529, 571, 599, 624, 717, 794, 970 |
@@ -173,7 +173,7 @@
 | tests/protocols/test\_twinning.py                                          |      384 |        0 |    100% |           |
 | tests/protocols/test\_twinning\_cwa18134.py                                |      178 |        0 |    100% |           |
 | tests/protocols/test\_xcal\_interpolator\_selection.py                     |       23 |        0 |    100% |           |
-| tests/protocols/test\_ycalibration\_fit.py                                 |       64 |        0 |    100% |           |
+| tests/protocols/test\_ycalibration\_fit.py                                 |       97 |        0 |    100% |           |
 | tests/protocols/test\_ycalibration\_range.py                               |       24 |        0 |    100% |           |
 | tests/spectrum/creators/test\_from\_local\_file.py                         |       14 |        0 |    100% |           |
 | tests/spectrum/creators/test\_from\_stream.py                              |       23 |        0 |    100% |           |
@@ -191,7 +191,7 @@
 | tests/test\_matching\_stress.py                                            |       47 |        1 |     98% |        30 |
 | tests/test\_plot\_style.py                                                 |      121 |        0 |    100% |           |
 | tests/test\_plotting.py                                                    |       83 |        0 |    100% |           |
-| **TOTAL**                                                                  | **9469** | **1709** | **82%** |           |
+| **TOTAL**                                                                  | **9528** | **1710** | **82%** |           |
 
 
 ## Setup coverage badge
