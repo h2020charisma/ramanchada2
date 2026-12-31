@@ -39,7 +39,7 @@
 | src/ramanchada2/misc/base\_class.py                                        |       20 |       11 |     45% |3, 6, 12, 16, 20-26 |
 | src/ramanchada2/misc/constants.py                                          |       34 |        0 |    100% |           |
 | src/ramanchada2/misc/exceptions.py                                         |        6 |        0 |    100% |           |
-| src/ramanchada2/misc/plot\_style.py                                        |       56 |        2 |     96% |   166-167 |
+| src/ramanchada2/misc/plot\_style.py                                        |       58 |        2 |     97% |   182-183 |
 | src/ramanchada2/misc/plottable.py                                          |       20 |        1 |     95% |        28 |
 | src/ramanchada2/misc/spectrum\_deco/\_\_init\_\_.py                        |        5 |        0 |    100% |           |
 | src/ramanchada2/misc/spectrum\_deco/dynamically\_added.py                  |        3 |        0 |    100% |           |
@@ -64,18 +64,20 @@
 | src/ramanchada2/misc/utils/svd.py                                          |       13 |       10 |     23% |8-13, 17-20 |
 | src/ramanchada2/protocols/\_\_init\_\_.py                                  |        0 |        0 |    100% |           |
 | src/ramanchada2/protocols/calib\_ne\_si\_argmin2d\_iter\_gg.py             |       42 |       42 |      0% |     1-128 |
-| src/ramanchada2/protocols/calibration/\_\_init\_\_.py                      |        0 |        0 |    100% |           |
-| src/ramanchada2/protocols/calibration/calibration\_component.py            |       86 |       23 |     73% |18, 46, 59, 66-78, 82, 87, 95, 105, 118-143, 169-183 |
-| src/ramanchada2/protocols/calibration/calibration\_model.py                |      151 |       22 |     85% |134, 142, 172, 174, 237, 239, 312, 314, 316, 327-328, 348, 350, 380-385, 388-390 |
+| src/ramanchada2/protocols/calibration/\_\_init\_\_.py                      |        3 |        0 |    100% |           |
+| src/ramanchada2/protocols/calibration/calibration\_component.py            |       86 |       25 |     71% |18, 46, 59, 66-78, 82, 87, 92-93, 95, 105, 118-143, 169-183 |
+| src/ramanchada2/protocols/calibration/calibration\_model.py                |      161 |       13 |     92% |135, 143, 173, 175, 238, 240, 313, 315, 317, 328-329, 349, 351 |
+| src/ramanchada2/protocols/calibration/figures.py                           |      296 |        4 |     99% |55, 238, 241, 386 |
 | src/ramanchada2/protocols/calibration/interpolators.py                     |      260 |       41 |     84% |94, 110, 137-139, 144-146, 156, 167-175, 178, 192, 281, 318-319, 323-325, 337, 368, 379, 384, 388-401, 404, 420-424, 427, 461, 480, 490 |
 | src/ramanchada2/protocols/calibration/qmatch.py                            |      306 |      152 |     50% |13-15, 19, 23-32, 58-73, 81-101, 141-149, 161, 169-170, 193, 195-202, 238-277, 295-370, 405-408, 436-461, 499-500 |
 | src/ramanchada2/protocols/calibration/resolution.py                        |      228 |       11 |     95% |102, 155, 177, 211, 263, 268, 272, 335, 339, 378, 433 |
 | src/ramanchada2/protocols/calibration/serialization.py                     |      355 |       23 |     94% |55, 139, 149, 163, 183, 191, 195, 197, 200, 206-207, 211, 216, 230-231, 253, 295-296, 299, 449, 496-497, 507 |
-| src/ramanchada2/protocols/calibration/xcalibration.py                      |      345 |       68 |     80% |55, 180, 183, 189-201, 204-217, 219, 262-263, 304, 313, 315, 318-319, 345-354, 362-364, 396, 413, 461, 511, 533-541, 546, 584-616, 639, 653-656, 695 |
-| src/ramanchada2/protocols/calibration/ycalibration.py                      |      215 |       21 |     90% |109, 113, 169-170, 174, 294-295, 297-299, 302, 305-324, 348, 367-368 |
+| src/ramanchada2/protocols/calibration/xcalibration.py                      |      321 |       66 |     79% |55, 180, 183, 189-201, 204-217, 219, 265, 274, 276, 279-280, 306-315, 323-325, 357, 374, 422, 472, 494-502, 507, 545-577, 600, 614-617, 656 |
+| src/ramanchada2/protocols/calibration/ycalibration.py                      |      229 |       19 |     92% |114, 170-171, 175, 295-296, 298-300, 303, 306-325, 349, 390 |
 | src/ramanchada2/protocols/metadata\_helper.py                              |       22 |       10 |     55% |3, 8, 11, 16, 21, 26, 29-32 |
 | src/ramanchada2/protocols/spectraframe.py                                  |       86 |       12 |     86% |50-51, 54-57, 75, 84-88, 94 |
-| src/ramanchada2/protocols/twinning.py                                      |      250 |        6 |     98% |196, 201, 278-279, 335, 436 |
+| src/ramanchada2/protocols/twinning.py                                      |      392 |       13 |     97% |93, 112, 364, 416, 421, 494, 529, 571, 599, 624, 717, 794, 970 |
+| src/ramanchada2/protocols/twinning\_figures.py                             |      138 |        2 |     99% |    53, 75 |
 | src/ramanchada2/spectral\_components/\_\_init\_\_.py                       |        3 |        0 |    100% |           |
 | src/ramanchada2/spectral\_components/baseline/\_\_init\_\_.py              |        0 |        0 |    100% |           |
 | src/ramanchada2/spectral\_components/baseline/analytical.py                |        0 |        0 |    100% |           |
@@ -96,7 +98,7 @@
 | src/ramanchada2/spectrum/arithmetics/truediv.py                            |       20 |        7 |     65% |18-20, 22-24, 28 |
 | src/ramanchada2/spectrum/baseline/\_\_init\_\_.py                          |        3 |        0 |    100% |           |
 | src/ramanchada2/spectrum/baseline/add\_baseline.py                         |       34 |        1 |     97% |        66 |
-| src/ramanchada2/spectrum/baseline/baseline\_rc1.py                         |       45 |       12 |     73% | 19-29, 59 |
+| src/ramanchada2/spectrum/baseline/baseline\_rc1.py                         |       45 |        0 |    100% |           |
 | src/ramanchada2/spectrum/baseline/moving\_minimum.py                       |       17 |        1 |     94% |        29 |
 | src/ramanchada2/spectrum/calc/\_\_init\_\_.py                              |        3 |        0 |    100% |           |
 | src/ramanchada2/spectrum/calc/central\_moments.py                          |       22 |        0 |    100% |           |
@@ -157,6 +159,7 @@
 | tests/peak/test\_center\_amplitude.py                                      |      100 |        0 |    100% |           |
 | tests/peak/test\_find\_peaks.py                                            |        5 |        0 |    100% |           |
 | tests/peak/test\_fit\_peak\_multimodel\_small\_group.py                    |       96 |        0 |    100% |           |
+| tests/protocols/test\_calibration\_figures.py                              |      183 |        0 |    100% |           |
 | tests/protocols/test\_calibrationmodel.py                                  |      182 |       59 |     68% |126-129, 138-148, 173-207, 214-220, 233-234, 257-264, 269-270, 320-326, 348-349 |
 | tests/protocols/test\_calmodel\_serialization.py                           |       93 |        0 |    100% |           |
 | tests/protocols/test\_exclude\_lines.py                                    |       87 |        0 |    100% |           |
@@ -167,7 +170,8 @@
 | tests/protocols/test\_nexus\_export.py                                     |      328 |        9 |     97% |105-110, 141, 445, 457 |
 | tests/protocols/test\_qmatch\_robust\_filter.py                            |       47 |        0 |    100% |           |
 | tests/protocols/test\_resolution.py                                        |       94 |        0 |    100% |           |
-| tests/protocols/test\_twinning.py                                          |      380 |        0 |    100% |           |
+| tests/protocols/test\_twinning.py                                          |      384 |        0 |    100% |           |
+| tests/protocols/test\_twinning\_cwa18134.py                                |      178 |        0 |    100% |           |
 | tests/protocols/test\_xcal\_interpolator\_selection.py                     |       23 |        0 |    100% |           |
 | tests/protocols/test\_ycalibration\_fit.py                                 |       64 |        0 |    100% |           |
 | tests/protocols/test\_ycalibration\_range.py                               |       24 |        0 |    100% |           |
@@ -185,9 +189,9 @@
 | tests/spectrum/test\_normalize.py                                          |       20 |        0 |    100% |           |
 | tests/spectrum/test\_random\_generator\_seeds.py                           |       90 |        0 |    100% |           |
 | tests/test\_matching\_stress.py                                            |       47 |        1 |     98% |        30 |
-| tests/test\_plot\_style.py                                                 |      117 |        0 |    100% |           |
+| tests/test\_plot\_style.py                                                 |      121 |        0 |    100% |           |
 | tests/test\_plotting.py                                                    |       83 |        0 |    100% |           |
-| **TOTAL**                                                                  | **8519** | **1719** | **80%** |           |
+| **TOTAL**                                                                  | **9469** | **1709** | **82%** |           |
 
 
 ## Setup coverage badge
