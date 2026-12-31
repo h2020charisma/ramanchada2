@@ -12,6 +12,7 @@ from ramanchada2.misc.plot_style import style_of, subplots
 from ramanchada2.misc.plottable import Plottable, legend_if_labelled
 from ramanchada2.spectrum import Spectrum
 from .calibration_component import ProcessingModel
+from .figures import plot_silicon, plot_x_calibration
 from .interpolators import InterpolatorMethod
 from .xcalibration import (
     exclude_reference_lines,
@@ -376,13 +377,33 @@ class CalibrationModel(ProcessingModel, Plottable):
                 model_units = model.model_units
         return new_spe
 
-    def plot(self, ax=None, label=" ", **kwargs) -> Axes:
-        with style_of(ax):
-            if ax is None:
-                fig, ax = subplots(figsize=(7.2, 3.2))
-            self._plot(ax, **kwargs)
-            legend_if_labelled(ax)
-        return ax
+    def plot(self, ax=None, label=" ", title=None, spe_sil=None, spe_units="cm-1", **kwargs) -> Axes:
+        """Plot the matched neon peaks with the calibration curve, the correction and the residuals.
+
+        Without ``ax`` a new figure is made, with ``spe_sil`` (silicon spectrum in ``spe_units``) also
+        with a panel of the silicon band before and after the calibration. In given axes only the
+        first panel, the matched peaks with the curve, is drawn.
+
+        Returns:
+            Axes: of the first panel; ``ax.figure.axes`` has all of them
+        """
+        neon = next((c for c in self.components if isinstance(c, XCalibrationComponent)), None)
+        if ax is not None or neon is None:
+            with style_of(ax):
+                if ax is None:
+                    fig, ax = subplots(figsize=(7.2, 3.2))
+                self._plot(ax, **kwargs)
+                legend_if_labelled(ax)
+            return ax
+        zero = next((c for c in self.components if isinstance(c, LazerZeroingComponent)), None)
+        si_peak = None if zero is None or spe_sil is None else float(zero.model)
+        axes = plot_x_calibration(neon, title=title, si_peak=si_peak, **kwargs)
+        if zero is not None and "silicon" in axes:
+            with style_of(axes["silicon"]):
+                plot_silicon(spe_sil if spe_units == "cm-1" else None,
+                             self.apply_calibration_x(spe_sil, spe_units=spe_units),
+                             axes["silicon"], reference=float(next(iter(zero.ref))))
+        return axes["matches"]
 
     def _plot(self, ax, **kwargs):
         for index, model in enumerate(self.components):

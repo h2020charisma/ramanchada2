@@ -6,10 +6,11 @@ from typing import Optional, Tuple
 import numpy as np
 from pydantic import BaseModel, ValidationError
 
-from ramanchada2.misc.plot_style import RAMAN_SHIFT_LABEL
+from ramanchada2.misc.plot_style import RAMAN_SHIFT_LABEL, style_of
 from ramanchada2.misc.plottable import Plottable
 from ramanchada2.spectrum import Spectrum
 from .calibration_component import CalibrationComponent
+from .figures import plot_intensity_standard, plot_y_calibration
 from .xcalibration import CustomPChipInterpolator
 
 logger = logging.getLogger(__name__)
@@ -363,9 +364,36 @@ class YCalibrationComponent(CalibrationComponent):
         )
         return new_spe
 
+    def intensity_factor(self, x, relative_to=None):
+        """Factor of the relative intensity correction at the Raman shifts ``x`` (cm-1).
+
+        Certified intensity / fitted intensity of the measured standard. With ``relative_to`` (cm-1) it is 1
+        there: only the relative intensities have a meaning.
+        """
+        x = np.asarray(x, dtype=float)
+        # the model is evaluated on arrays
+        factor = np.asarray(self.ref.Y(np.atleast_1d(x)) / self.model(np.atleast_1d(x)), dtype=float)
+        if relative_to is not None:
+            factor = factor / self.intensity_factor(relative_to)
+        return factor if x.ndim else float(factor[0])
+
+    def plot(self, ax=None, label=" ", title=None, sample=None, **kwargs):
+        """Plot the measured standard with its fit, the correction factor and optionally a sample.
+
+        Without ``ax`` a new figure is made, see `figures.plot_y_calibration` for the arguments; returns the
+        array of its axes. In axes of the caller (a list or an array) only the first panel, the
+        standard, is drawn into the first one.
+        """
+        if ax is None:
+            return np.array(list(plot_y_calibration(self, title=title, sample=sample, **kwargs).values()))
+        if not isinstance(ax, (list, np.ndarray)):
+            raise ValueError("ax should be a list or an array of Axes")
+        with style_of(ax):
+            self._plot(ax[0])  # has its own legend
+        return ax
+
     def _plot(self, ax, **kwargs):
-        if self.ref is not None:
-            self.ref.plot(ax, **kwargs)
+        plot_intensity_standard(self, ax)
 
     def to_dict(self):
         """Portable (JSON-clean) representation: certificate + measured-reference model."""

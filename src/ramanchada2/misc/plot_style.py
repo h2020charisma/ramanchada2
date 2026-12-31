@@ -42,6 +42,9 @@ COLORS = {
 
 SEQUENTIAL_CMAP = "viridis"
 
+# for ax.grid(): lighter than the default, for panels with many thin lines
+LIGHT_GRID = dict(color="#e4e4e4", linewidth=0.5)
+
 PANEL_WIDTH = 3.6  # inches
 PANEL_HEIGHT = 3.2
 MAX_WIDTH = 10.8
@@ -149,10 +152,23 @@ def subplots(nrows=1, ncols=1, figsize=None, **kwargs):
             figsize = panel_figsize(ncols, nrows) if ncols > 1 else panel_figsize(width=5.4, n_rows=nrows)
         kwargs.setdefault("layout", "constrained")
         fig, axes = plt.subplots(nrows, ncols, figsize=figsize, **kwargs)
-        for ax in fig.axes:
-            _keep_tick_style(ax)
-            ax._ramanchada2_style = True
+        _mark_styled(fig)
     return fig, axes
+
+
+def subplot_mosaic(mosaic, figsize=None, **kwargs):
+    """``plt.subplot_mosaic`` in the style; returns the figure and the dict of axes, see `subplots`."""
+    with style_context():
+        kwargs.setdefault("layout", "constrained")
+        fig, axes = plt.subplot_mosaic(mosaic, figsize=figsize, **kwargs)
+        _mark_styled(fig)
+    return fig, axes
+
+
+def _mark_styled(fig):
+    for ax in fig.axes:
+        _keep_tick_style(ax)
+        ax._ramanchada2_style = True
 
 
 def _keep_tick_style(ax):
@@ -165,16 +181,3 @@ def _keep_tick_style(ax):
         ax.tick_params(axis="both", labelfontfamily=_fonts())
     except ValueError:  # matplotlib < 3.8
         pass
-
-
-def stem(ax, x, y, color, label=None, marker="o", faint=False):
-    """Stem plot with thin lines in one color and without its own base line.
-
-    ``faint`` draws lighter stems and hollow markers.
-    """
-    container = ax.stem(x, y, basefmt=" ", label=label)
-    container.stemlines.set(color=color, linewidth=1.2, alpha=0.4 if faint else 1)
-    container.markerline.set(color=color, markersize=4, marker=marker)
-    if faint:
-        container.markerline.set(markerfacecolor="white", markeredgewidth=0.8)
-    return container

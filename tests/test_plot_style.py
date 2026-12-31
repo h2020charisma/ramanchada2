@@ -107,42 +107,46 @@ def test_calibration_curve_shows_the_matched_peaks(cls, kwargs):
     np.testing.assert_allclose(ax.collections[0].get_offsets()[:, 0], X)
 
 
-def test_neon_plot_names_the_peaks_once(spe):
+def test_plot_before_the_curve_is_derived(spe):
     axes = neon_component(spe).plot()
-    ax = axes[0]
-    assert ax.get_legend() is None
-    assert [t.get_text() for t in ax.texts] == [
-        "Neon peaks (measured), 539.0–639.0 nm", "Reference peaks, 540.0–640.0 nm"]
-    assert ax.get_xlabel() == "Position / nm"
+    assert len(axes) == 1
+    assert axes[0].get_xlabel() == "Neon peaks (measured) / nm"
+    assert axes[0].get_ylabel() == "Reference peaks / nm"
+    assert axes[0].get_legend() is None
 
 
-def stems(ax):
-    """{(marker, is hollow, is reference): {position: height}}"""
+def stems(ax, horizontal):
+    """{(marker, is hollow): {position: length}} of the measured (vertical) or the reference stems."""
+    color = COLORS["fit" if horizontal else "measured"]
+    base = ax.collections[-1 if horizontal else -2].get_segments()[0][0][0 if horizontal else 1]  # the axis lines
     ret = {}
     for line in ax.lines:
-        x, y = line.get_data()
-        if line.get_marker() in ("o", "x"):
-            key = line.get_marker(), line.get_markerfacecolor() == "white", y[0] < 0
-            ret.setdefault(key, {}).update(zip(x, y))
-    return ret
+        if line.get_marker() in ("o", "x") and line.get_color() == color:
+            x, y = line.get_data()
+            tips, positions = (x, y) if horizontal else (y, x)
+            ret.setdefault((line.get_marker(), line.get_markerfacecolor() == "white"), {}).update(
+                zip(positions, tips - base))
+    longest = max(v for part in ret.values() for v in part.values())
+    return {k: {p: v/longest for p, v in part.items()} for k, part in ret.items()}
 
 
 def test_neon_plot_has_the_intensities_and_the_match_status(spe):
-    ref = {line: 1. for line in (585.24878, 603., 614.30627, 640.2248)}
-    ref[602.99968] = ref.pop(603.)
+    ref = {line: 1. for line in (585.24878, 602.99968, 614.30627, 640.2248)}
     component = XCalibrationComponent(532, spe, ref, spe_units="nm")
     component.spe_pos_dict = {584.: 50., 602.: 5., 613.: 20., 620.: 10.}
     component.matched_peaks = pd.DataFrame(dict(
         spe=[584., 602., 613.], reference=[585.24878, 602.99968, 614.30627], inlier_mask=[True, False, True]))
-    drawn = stems(component.plot()[0])
-    # measured: relative to the strongest, the weakest is not at 0
-    assert drawn["o", False, False] == pytest.approx({584.: 1, 613.: 0.4})
-    assert drawn["x", False, False] == pytest.approx({602.: 0.1})
-    assert drawn["o", True, False] == pytest.approx({620.: 0.2})
+    ax = component.plot()[0]
+    # measured: relative to the strongest
+    drawn = stems(ax, horizontal=False)
+    assert drawn["o", False] == pytest.approx({584.: 1, 613.: 0.4})
+    assert drawn["x", False] == pytest.approx({602.: 0.1})
+    assert drawn["o", True] == pytest.approx({620.: 0.2})
     # reference: 200, 100, 100, 200 of the table
-    assert drawn["o", False, True] == pytest.approx({585.24878: -1, 614.30627: -0.5})
-    assert drawn["x", False, True] == pytest.approx({602.99968: -0.5})
-    assert drawn["o", True, True] == pytest.approx({640.2248: -1})
+    drawn = stems(ax, horizontal=True)
+    assert drawn["o", False] == pytest.approx({585.24878: 1, 614.30627: 0.5})
+    assert drawn["x", False] == pytest.approx({602.99968: 0.5})
+    assert drawn["o", True] == pytest.approx({640.2248: 1})
     # the matching still gets equal intensities
     assert set(component.ref.values()) == {1.}
 

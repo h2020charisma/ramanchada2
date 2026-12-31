@@ -6,7 +6,6 @@ import numpy as np
 import pandas as pd
 from scipy.stats import median_abs_deviation
 from ramanchada2.misc import constants as rc2const
-from ramanchada2.misc.plot_style import COLORS, stem, unit_label
 from ramanchada2.protocols.calibration import qmatch
 from ramanchada2.protocols.calibration.interpolators import (
     CustomCubicSplineInterpolator,
@@ -27,6 +26,7 @@ from ramanchada2.misc.utils.matchsets import (
 )
 from ramanchada2.spectrum import Spectrum
 from .calibration_component import CalibrationComponent
+from .figures import plot_matched_peaks, plot_x_calibration
 
 logger = logging.getLogger(__name__)
 
@@ -246,58 +246,19 @@ class XCalibrationComponent(CalibrationComponent):
             status[np.argmin(np.abs(positions - position))] = "matched" if ok else "rejected"
         return status
 
-    def _plot(self, ax, **kwargs):
-        ref_keys = np.array(list(self.ref.keys()))
-        spe_keys = np.array(list(self.spe_pos_dict.keys()))
+    def plot(self, ax=None, label=" ", title=None, si_peak=None, **kwargs):
+        """Plot the matched peaks with the calibration curve, the correction and the residuals.
 
-        # fit_peaks() converts the spectrum to ref_units before fitting, so
-        # spe_pos_dict is already in ref_units (nm) -- except when spe_units
-        # is "pixel", which has no physical conversion and is passed through
-        # unconverted (see CalibrationComponent.convert_units). Only in that
-        # case do the two series lack a shared physical scale, so only then
-        # do we fall back to normalized [0, 1] positions for the overlay.
-        pixel_case = self.spe_units == "pixel"
+        Without ``ax`` a new figure is made, see `figures.plot_x_calibration` for the arguments; returns the
+        array of its axes. In axes of the caller (a list or an array) only the first panel, the
+        matched peaks with the curve, is drawn into the first one.
+        """
+        if ax is None:
+            return np.array(list(plot_x_calibration(self, title=title, si_peak=si_peak, **kwargs).values()))
+        return super().plot(ax, label=label, **kwargs)
 
-        if pixel_case:
-            ref_plot_x = (ref_keys - ref_keys.min()) / (ref_keys.max() - ref_keys.min())
-            spe_plot_x = (spe_keys - spe_keys.min()) / (spe_keys.max() - spe_keys.min())
-        else:
-            ref_plot_x = ref_keys
-            spe_plot_x = spe_keys
-
-        # relative to the strongest peak of each dataset
-        ref_norm_y = self._reference_intensities()
-        ref_norm_y = ref_norm_y / ref_norm_y.max()
-        spe_norm_y = np.array(list(self.spe_pos_dict.values()), dtype=float)
-        spe_norm_y = spe_norm_y / spe_norm_y.max()
-
-        # measured peaks up, reference lines down
-        unit = "pixel" if pixel_case else unit_label(self.ref_units)
-        has_pairs = getattr(self, "matched_peaks", None) is not None and {
-            "spe", "reference"} <= set(self.matched_peaks.columns)
-        markers = dict(unmatched=dict(faint=True), rejected=dict(marker="x"), matched=dict())
-        for column, keys, x, y, color in (
-                ("spe", spe_keys, spe_plot_x, spe_norm_y, COLORS["measured"]),
-                ("reference", ref_keys, ref_plot_x, -ref_norm_y, COLORS["fit"])):
-            status = self._match_status(column, keys) if has_pairs else np.full(len(keys), "matched")
-            for name, style in markers.items():
-                if (status == name).any():
-                    stem(ax, x[status == name], y[status == name], color=color, **style)
-        if has_pairs:
-            ax.text(0.98, 0.98, "● matched   × rejected as outlier   ○ not matched", transform=ax.transAxes,
-                    va="top", ha="right", fontsize=8, color=COLORS["neutral"])
-        ax.axhline(y=0, color=COLORS["reference"], linewidth=0.8)
-        ax.set_xlabel("Normalized position" if pixel_case else f"Position / {unit}")
-        ax.set_ylabel("Normalized intensity")
-
-        # The names stand in free strips above and below the stems, a legend would cover peaks
-        ax.set_ylim(-1.3, 1.3)
-        ax.set_yticks([-1, -0.5, 0, 0.5, 1], labels=["1", "0.5", "0", "0.5", "1"])
-        for y, name, keys, color, unit in (
-                (0.98, f"{self.sample} peaks (measured)", spe_keys, COLORS["measured"], unit),
-                (0.02, "Reference peaks", ref_keys, COLORS["fit"], unit_label(self.ref_units))):
-            ax.text(0.02, y, f"{name}, {keys.min():.1f}–{keys.max():.1f} {unit}", transform=ax.transAxes,
-                    va="top" if y > 0.5 else "bottom", fontsize=8, color=color)
+    def _plot(self, ax, dashed_extrapolation=True, **kwargs):
+        plot_matched_peaks(self, ax, dashed_extrapolation=dashed_extrapolation)
 
     def _plot_peaks(self, ax, **kwargs):
         # self.model.peaks
