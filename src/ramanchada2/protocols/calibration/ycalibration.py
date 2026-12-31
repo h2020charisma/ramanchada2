@@ -15,6 +15,8 @@ from .xcalibration import CustomPChipInterpolator
 
 logger = logging.getLogger(__name__)
 
+LOG_FIT_MIN = 0.005  # weaker points, relative to the maximum, are not used by the fit of the logarithm
+
 
 class YCalibrationCertificate(BaseModel, Plottable):
     """
@@ -224,7 +226,9 @@ class YCalibrationComponent(CalibrationComponent):
         self.name = "Y calibration"
         # How the measured reference is represented. "certificate" fits it with
         # the certificate's own functional form (analytic, noise-free); "pchip"
-        # is the legacy raw interpolation of the measured points.
+        # is the legacy raw interpolation of the measured points. "log" fits a
+        # polynomial to the logarithm of the measured reference: it is always
+        # positive, so the intensity factor has no pole where the signal is weak.
         self.model_method = model_method
         self.fit_order = fit_order
         self.normalize = normalize
@@ -245,7 +249,40 @@ class YCalibrationComponent(CalibrationComponent):
             fitted = self._fit_reference(tmp)
             if fitted is not None:
                 return fitted
+        elif self.model_method == "log":
+            fitted = self._fit_log_reference(tmp)
+            if fitted is not None:
+                return fitted
         return CustomPChipInterpolator(tmp.x, tmp.y)
+
+    def log_fit_order(self):
+        """Degree of the polynomial of ``model_method="log"``: fit_order, that of the certificate or 5."""
+        return int(next(o for o in (self.fit_order, self.ref.polynomial_order, 5) if o is not None))
+
+    def _fit_log_reference(self, tmp):
+        """Fit exp(polynomial) to the measured reference.
+
+        The logarithm is weighted with the square root of the intensity, as for counting noise. Points
+        below ``LOG_FIT_MIN`` of the maximum are left out; the curve is extrapolated there. Returns a
+        ``ParametricModel``, or ``None`` to fall back to the raw PCHIP.
+        """
+        from .interpolators import ParametricModel
+
+        x, y = np.asarray(tmp.x, dtype=float), np.asarray(tmp.y, dtype=float)
+        finite = np.isfinite(x) & np.isfinite(y)
+        x, y = x[finite], y[finite]
+        order = self.log_fit_order()
+        ymax = float(np.max(y)) if len(y) else 0.0
+        used = y > LOG_FIT_MIN * ymax
+        if ymax <= 0 or np.count_nonzero(used) < max(6, order + 1):
+            logger.warning("Y calibration: too few reference points to fit the logarithm; using PCHIP")
+            return None
+        x, y = x[used], y[used] / ymax
+        coef = np.polyfit(x, np.log(y), order, w=np.sqrt(y))[::-1]
+        if not self.normalize:
+            coef[0] += np.log(ymax)
+        terms = ["A0"] + [f"A{i}*x**{i}" for i in range(1, order + 1)]
+        return ParametricModel(f"np.exp({' + '.join(terms)})", [f"A{i}" for i in range(order + 1)], coef)
 
     def _fit_reference(self, tmp):
         """Fit the measured reference with the certificate's own functional form.

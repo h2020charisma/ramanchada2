@@ -8,6 +8,9 @@ denoises the reference without smoothing. Driven with synthetic references of
 the certificate's shape plus noise, so the outcome is deterministic and fast.
 """
 
+import json
+
+import matplotlib
 import numpy as np
 import pytest
 
@@ -20,6 +23,8 @@ from ramanchada2.protocols.calibration.ycalibration import (
     YCalibrationComponent,
 )
 from ramanchada2.spectrum import Spectrum
+
+matplotlib.use("Agg")
 
 POLY_CERT = ("785", "NIST785_SRM2241")  # A0..A5 polynomial
 LOG_GAUSS_CERT = ("532", "NIST532_SRM2242a")  # H*exp(...)+m*x+b
@@ -108,3 +113,40 @@ def test_fit_order_override_forces_polynomial():
     ycal = YCalibrationComponent(int(wl), Spectrum(x=x, y=y), cert, fit_order=4)
     assert isinstance(ycal.model, ParametricModel)
     assert len(ycal.model.coef) == 5  # A0..A4
+
+
+def _weak_end(cert):
+    """An instrument that loses the signal at the end of the range."""
+    x = np.linspace(*cert.raman_shift, 1000)
+    response = np.exp(-((x - 1200) / 900) ** 2)
+    y = 4000 * np.asarray(cert.Y(x), dtype=float) * response
+    return x, y + np.random.default_rng(0).normal(0, 2, x.size), response
+
+
+def test_log_fit_is_optional_and_has_no_pole():
+    cert = CertificatesDict.load(*POLY_CERT)
+    x, y, response = _weak_end(cert)
+    spe = Spectrum(x=x, y=y)
+    default = YCalibrationComponent(785, spe, cert)
+    assert default.model_method == "certificate" and np.min(default.model(x)) < 0
+    ycal = YCalibrationComponent(785, spe, cert, model_method="log")
+    assert isinstance(ycal.model, ParametricModel)
+    assert np.all(ycal.model(x) > 0)
+    signal = y > 0.02 * y.max()
+    true = np.interp(1000, x, response) / response
+    np.testing.assert_allclose(ycal.intensity_factor(x, relative_to=1000)[signal], true[signal], rtol=0.1)
+
+
+def test_log_fit_order_serialization_and_fallback():
+    cert = CertificatesDict.load(*LOG_GAUSS_CERT)
+    x, y, _ = _noisy_reference(cert, noise=0.005)
+    ycal = YCalibrationComponent(532, Spectrum(x=x, y=y), cert, model_method="log")
+    assert len(ycal.model.coef) == 6
+    assert len(YCalibrationComponent(532, ycal.spe, cert, model_method="log", fit_order=3).model.coef) == 4
+    loaded = YCalibrationComponent.from_dict(json.loads(json.dumps(ycal.to_dict())))
+    assert loaded.model_method == "log"
+    np.testing.assert_allclose(loaded.model(x), ycal.model(x))
+    label = loaded.plot()[0].get_legend_handles_labels()[1][-1]
+    assert label == "fit, logarithm, polynomial degree 5"
+    few = YCalibrationComponent(532, Spectrum(x=x[:4], y=y[:4]), cert, model_method="log")
+    assert isinstance(few.model, CustomPChipInterpolator)
