@@ -2,12 +2,12 @@
 
 - `plot_baseline`: Figure 7 (Annex C), spectra before and after the baseline removal.
 - `plot_harmonization`: Figure 8 a) and b) (Annex D), spectra before and after applying the CF, with
-  the fingerprint range enlarged below.
+  the fingerprint range enlarged below, only for the highest laser power.
 - `plot_evaluation`: Figure 8 c), laser power regression lines, and the verification of section 6.5
   (Figure 5): corrected intensities on the line of the reference instrument, and Q_HI.
 
 As in the CWA: the reference instrument RI_R solid, the twinned one RI_T dashed, one color for each
-laser power; in the regression RI_R black squares and RI_T red circles.
+laser power; in the enlarged range RI_R black and RI_T red. In the regression RI_R black squares and RI_T red circles.
 """
 
 from __future__ import annotations
@@ -22,6 +22,7 @@ from matplotlib.patches import Rectangle
 from ramanchada2.misc.plot_style import (
     COLORS,
     LIGHT_GRID,
+    PALETTE,
     RAMAN_SHIFT_LABEL,
     SEQUENTIAL_CMAP,
     style_context,
@@ -48,10 +49,11 @@ def _scientific(ax):
 
 
 def power_colors(n):
-    """One color for each laser power, dark for the lowest one; a single spectrum has the color of RI_T."""
+    """One color for each laser power, of different hues; a single spectrum has the color of RI_T."""
     if n == 1:
         return [RI_T]
-    return [mpl.colormaps[SEQUENTIAL_CMAP](v) for v in np.linspace(0, 0.85, n)]
+    hues = [color for color in PALETTE if color != RI_T]
+    return hues[:n] if n <= len(hues) else [mpl.colormaps[SEQUENTIAL_CMAP](v) for v in np.linspace(0, 0.85, n)]
 
 
 def _laser(frame):
@@ -75,9 +77,21 @@ def _powers(frame, normalized=False):
     raise ValueError(f"No column with the {'normalized ' if normalized else ''}laser power")
 
 
-def _spectra(ax, spectra, colors, linestyle):
+def _spectra(ax, spectra, colors, linestyle, linewidth=0.8):
     for spe, color in zip(spectra, colors):
-        ax.plot(spe.x, spe.y, linestyle=linestyle, color=color, linewidth=0.8)
+        ax.plot(spe.x, spe.y, linestyle=linestyle, color=color, linewidth=linewidth)
+
+
+def _highest_power(ax, spectra_r, spectra_t, row, window, labels=None):
+    """The pair of spectra with the highest laser power, one color for each instrument: colors of the laser
+    powers leave only the dashes to tell the instruments apart, which overlapping spectra hide."""
+    pair_r, pair_t = spectra_r[row:row + 1], spectra_t[row:row + 1]
+    _spectra(ax, pair_r, [RI_R], "-", 1.0)
+    _spectra(ax, pair_t, [RI_T], (0, (3, 1.5)), 1.3)
+    _limits(ax, pair_r, pair_t, window=window)
+    if labels:
+        ax.legend(ax.get_lines(), labels, loc="lower right", bbox_to_anchor=(1.02, 0.98), ncol=2, fontsize=7,
+                  columnspacing=1, borderaxespad=0)  # above the panel, the bands fill it
 
 
 def _limits(ax, *groups, window=None):
@@ -103,7 +117,7 @@ def _spectra_legend(fig, reference, twinned, labels, colors, title):
 
 
 def _pair_figure(reference, twinned, panels, zoom=None, sample=False):
-    """Two panels (title, spectra of RI_R, spectra of RI_T), with zoom two more below them."""
+    """Two panels (title, spectra of RI_R, spectra of RI_T), with zoom two below for the highest laser power."""
     powers, unit = _powers(twinned, normalized=not sample)
     colors = power_colors(len(twinned))
     # another sample is measured at any laser powers, only one of RI_R is used
@@ -114,12 +128,15 @@ def _pair_figure(reference, twinned, panels, zoom=None, sample=False):
         for column, (letter, (title, spectra_r, spectra_t)) in enumerate(zip("ab", panels)):
             ax = axes[0, column]
             _panel(ax, letter, title)
-            for part, window in zip(axes[:, column], (None, *zooms)):
-                _spectra(part, spectra_r, colors_r, "-")
-                _spectra(part, spectra_t, colors, "--")
-                _limits(part, spectra_r, spectra_t, window=window)
+            _spectra(ax, spectra_r, colors_r, "-")
+            _spectra(ax, spectra_t, colors, "--")
+            _limits(ax, spectra_r, spectra_t)
             if zooms:
                 below = axes[1, column]
+                highest = int(np.nanargmax(powers))
+                names = [f"{name} {instrument(frame)}, {powers[highest]:.3g} {unit}"
+                         for name, frame in (("RI$_R$", reference), ("RI$_T$", twinned)) if frame is not None]
+                _highest_power(below, spectra_r, spectra_t, highest, zoom, names if column == 0 else None)
                 below.grid(True, **LIGHT_GRID)
                 _scientific(below)
                 (lo, hi), (bottom, top) = below.get_xlim(), below.get_ylim()

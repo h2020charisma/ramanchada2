@@ -206,6 +206,17 @@ def test_harmonize_another_sample_without_a_reference(twinning):
     plot_harmonization(used, harmonized, twinning.correction_factor, "APAP").canvas.draw()
 
 
+def test_enlarged_range_shows_the_highest_laser_power(twinning):
+    fig = plot_harmonization(twinning.reference, twinning.twinned, twinning.correction_factor)
+    upper, lower = fig.axes[0], fig.axes[2]
+    assert len(upper.get_lines()) == 2 * len(PERCENTS)
+    assert len({line.get_color() for line in upper.get_lines()}) == len(PERCENTS)
+    solid, dashed = lower.get_lines()
+    assert solid.get_color() != dashed.get_color()
+    assert solid.get_ydata().max() == max(spe.y.max() for spe in twinning.reference["spe_processed"])
+    assert solid.get_linestyle() == "-" and dashed.get_linestyle() == "--"
+
+
 def test_harmonize_sample_requires_the_correction_factor():
     with pytest.raises(ValueError, match="derive_model"):
         component(frame("T", 1, 25), frame("R", 1, 50)).harmonize_sample(frame("T", 1, 25))
