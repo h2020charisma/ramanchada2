@@ -215,6 +215,9 @@ def test_enlarged_range_shows_the_highest_laser_power(twinning):
     assert solid.get_color() != dashed.get_color()
     assert solid.get_ydata().max() == max(spe.y.max() for spe in twinning.reference["spe_processed"])
     assert solid.get_linestyle() == "-" and dashed.get_linestyle() == "--"
+    fig.canvas.draw()
+    panel, legend = lower.get_window_extent(), lower.get_legend().get_window_extent()
+    assert legend.x0 > panel.x0 + 0.15 * panel.width  # the exponent of the axis is at the left
 
 
 def test_harmonize_sample_requires_the_correction_factor():

@@ -134,7 +134,8 @@ def _pair_figure(reference, twinned, panels, zoom=None, sample=False):
             if zooms:
                 below = axes[1, column]
                 highest = int(np.nanargmax(powers))
-                names = [f"{name} {instrument(frame)}, {powers[highest]:.3g} {unit}"
+                # without the instruments, they are in the legend of the figure: long names cover the axis exponent
+                names = [f"{name}, {powers[highest]:.3g} {unit}"
                          for name, frame in (("RI$_R$", reference), ("RI$_T$", twinned)) if frame is not None]
                 _highest_power(below, spectra_r, spectra_t, highest, zoom, names if column == 0 else None)
                 below.grid(True, **LIGHT_GRID)
